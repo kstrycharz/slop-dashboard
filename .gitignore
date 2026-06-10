@@ -1,0 +1,30 @@
+# Secrets & credentials
+.env
+.tokens/
+robinhood_token.pickle
+*.pickle
+
+# Python
+*.pyc
+*.pyo
+__pycache__/
+*.egg-info/
+.venv/
+venv/
+.python-version
+
+# Persistent data (Docker volumes — not in project dir, but guard local mounts)
+infisical/data/
+redis/data/
+ollama/models/
+
+# Claude Code memory
+memory/
+.claude/
+
+# Dev artifacts
+frontend/screenshots/
+
+# OS
+.DS_Store
+Thumbs.db

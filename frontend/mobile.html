@@ -1,0 +1,408 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#050608">
+<title>Intelligence Â· Kyle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        oklch(0.155 0.006 255);
+  --panel:     oklch(0.185 0.007 255);
+  --border:    oklch(0.285 0.012 255);
+  --tx:        oklch(0.945 0.004 255);
+  --tx-2:      oklch(0.74  0.010 255);
+  --tx-3:      oklch(0.575 0.012 255);
+  --tx-4:      oklch(0.45  0.012 255);
+  --tx-5:      oklch(0.32  0.010 255);
+  --gain:      oklch(0.80  0.155 152);
+  --gain-dim:  oklch(0.80  0.155 152 / 0.13);
+  --loss:      oklch(0.685 0.185 25);
+  --loss-dim:  oklch(0.685 0.185 25 / 0.13);
+  --acc:       oklch(0.815 0.125 78);
+  --acc-dim:   oklch(0.815 0.125 78 / 0.14);
+  --cyber:     oklch(0.74  0.105 232);
+  --cyber-dim: oklch(0.74  0.105 232 / 0.14);
+  --r: 12px;
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { background:#050608; font-family:'IBM Plex Sans',system-ui,sans-serif; color:var(--tx); -webkit-font-smoothing:antialiased; overscroll-behavior:none; }
+.mono { font-family:'IBM Plex Mono',monospace; font-variant-numeric:tabular-nums; }
+.up   { color:var(--gain); } .down { color:var(--loss); }
+
+/* â”€â”€ Fixed Header â”€â”€ */
+#m-header {
+  position:fixed; top:0; left:0; right:0; z-index:100;
+  height:56px; padding:0 16px;
+  padding-top:env(safe-area-inset-top,0px);
+  display:flex; align-items:center; justify-content:space-between;
+  background:oklch(0.155 0.006 255 / 0.92);
+  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+}
+.brand { display:flex; align-items:center; gap:8px; }
+.brand-ring { width:10px; height:10px; border-radius:50%; background:var(--acc); box-shadow:0 0 8px var(--acc); }
+.brand-name { font-size:13px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; }
+.header-right { display:flex; align-items:center; gap:10px; }
+#clock-m { font-family:'IBM Plex Mono',monospace; font-size:13px; font-weight:600; }
+.mkt-badge { font-size:10px; font-weight:600; letter-spacing:0.08em; padding:2px 7px; border-radius:20px; display:flex; align-items:center; gap:4px; }
+.mkt-badge .dot { width:5px; height:5px; border-radius:50%; }
+.mkt-open  { background:var(--gain-dim); color:var(--gain); }
+.mkt-open  .dot { background:var(--gain); box-shadow:0 0 4px var(--gain); }
+.mkt-closed{ background:var(--loss-dim); color:var(--loss); }
+.mkt-closed .dot { background:var(--loss); }
+.conn { font-size:10px; font-weight:600; display:flex; align-items:center; gap:4px; color:var(--tx-4); }
+.conn .led { width:5px; height:5px; border-radius:50%; background:var(--tx-4); }
+.conn.live .led { background:var(--gain); box-shadow:0 0 4px var(--gain); }
+.conn.live { color:var(--gain); }
+.conn.mock .led { background:var(--acc); } .conn.mock { color:var(--acc); }
+.conn.down .led { background:var(--loss); }
+
+/* â”€â”€ Scroll body â”€â”€ */
+#m-body {
+  margin-top:56px;
+  padding:12px 12px calc(env(safe-area-inset-bottom,0px) + 20px);
+  display:flex; flex-direction:column; gap:10px;
+  background: radial-gradient(800px 600px at 50% -5%, oklch(0.22 0.02 255 / 0.4), transparent 60%), #050608;
+}
+
+/* â”€â”€ Card â”€â”€ */
+.mc { background:var(--panel); border:1px solid var(--border); border-radius:var(--r); padding:14px 16px; position:relative; overflow:hidden; }
+.mc::before { content:''; position:absolute; inset:0; border-radius:var(--r); pointer-events:none; }
+.mc-hd { display:flex; align-items:center; gap:7px; margin-bottom:10px; }
+.mc-label { font-size:9.5px; font-weight:700; letter-spacing:0.22em; text-transform:uppercase; color:var(--tx-2); }
+.mc-sub { font-size:9px; color:var(--tx-4); letter-spacing:0.06em; margin-left:auto; white-space:nowrap; }
+.ai-dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; background:var(--tx-4); }
+.ai-dot--acc   { background:var(--acc);   box-shadow:0 0 5px var(--acc); }
+.ai-dot--cyber { background:var(--cyber); box-shadow:0 0 5px var(--cyber); }
+.ai-dot--wx    { background:oklch(0.74 0.10 210); box-shadow:0 0 5px oklch(0.74 0.10 210); }
+
+/* â”€â”€ AI Swiper â”€â”€ */
+#ai-swiper-card {
+  padding:0; overflow:hidden;
+  border-left:3px solid var(--acc);
+  transition:border-color 0.4s;
+}
+#ai-swiper-card::before { transition:background 0.4s; }
+#ai-swiper-card.sw--briefing  { border-left-color:var(--acc); }
+#ai-swiper-card.sw--briefing::before  { background:linear-gradient(110deg, var(--acc-dim), transparent 55%); }
+#ai-swiper-card.sw--global    { border-left-color:var(--tx-4); }
+#ai-swiper-card.sw--global::before    { background:none; }
+#ai-swiper-card.sw--cyber     { border-left-color:var(--cyber); }
+#ai-swiper-card.sw--cyber::before     { background:linear-gradient(110deg, var(--cyber-dim), transparent 55%); }
+#ai-swiper-card.sw--portfolio { border-left-color:var(--acc); }
+#ai-swiper-card.sw--portfolio::before { background:linear-gradient(110deg, var(--acc-dim), transparent 55%); }
+
+#ai-swiper-viewport { width:100%; overflow:hidden; }
+#ai-swiper-track {
+  display:flex; width:400%;
+  transition:transform 0.32s cubic-bezier(0.4,0,0.2,1);
+  will-change:transform;
+}
+.ai-swipe-slide {
+  width:25%; flex-shrink:0; padding:14px 16px 10px; min-width:0;
+}
+.slide-hd { display:flex; align-items:center; gap:7px; margin-bottom:8px; }
+.slide-label { font-size:9.5px; font-weight:700; letter-spacing:0.22em; text-transform:uppercase; color:var(--tx-2); }
+.slide-meta  { font-size:9px; color:var(--tx-4); margin-left:auto; white-space:nowrap; }
+.slide-body  { font-size:12px; line-height:1.4; color:var(--tx-2); max-height:160px; overflow-y:auto; overflow-x:hidden; word-break:break-word; }
+.slide-body b   { color:var(--acc); font-weight:600; }
+.slide-body .up { color:var(--gain); font-weight:600; }
+.slide-body .down { color:var(--loss); font-weight:600; }
+
+/* Swiper footer: dots + swipe hint */
+#ai-swiper-footer {
+  display:flex; align-items:center; justify-content:center; gap:6px;
+  padding:8px 16px 12px;
+}
+.sdot { width:6px; height:6px; border-radius:50%; background:var(--tx-5); transition:background 0.3s,transform 0.3s; }
+.sdot.active { background:var(--tx-2); transform:scale(1.25); }
+.swipe-hint { font-size:9px; color:var(--tx-5); letter-spacing:0.06em; }
+
+/* progress bar */
+.panel-progress { height:2px; background:oklch(0.815 0.125 78 / 0.15); border-radius:2px; overflow:hidden; margin-bottom:8px; }
+.panel-progress.active::after { content:''; display:block; height:100%; background:var(--acc); width:40%; animation:prog 1.6s ease-in-out infinite alternate; }
+@keyframes prog { from{margin-left:0} to{margin-left:60%} }
+
+/* â”€â”€ Portfolio card â”€â”€ */
+.pf-eq-row { display:flex; align-items:flex-end; gap:12px; margin-bottom:8px; }
+.pf-equity-label { font-size:10px; color:var(--tx-4); letter-spacing:0.1em; text-transform:uppercase; margin-bottom:2px; }
+#pf-equity-val-m { font-family:'IBM Plex Mono',monospace; font-size:32px; font-weight:700; line-height:1; }
+#pf-equity-val-m .cents { font-size:20px; color:var(--tx-2); }
+.pf-chips { display:flex; flex-direction:column; gap:4px; margin-left:auto; }
+.chip { font-size:11px; font-weight:600; font-family:'IBM Plex Mono',monospace; padding:3px 8px; border-radius:5px; white-space:nowrap; display:inline-flex; align-items:center; gap:4px; }
+.chip.up   { background:var(--gain-dim); color:var(--gain); }
+.chip.down { background:var(--loss-dim); color:var(--loss); }
+.chip-label { font-size:9px; color:var(--tx-4); font-family:'IBM Plex Sans',sans-serif; margin-right:2px; }
+#pf-updated-m { font-size:10px; color:var(--tx-4); margin-bottom:8px; }
+.pf-spark-wrap-m { width:100%; height:60px; margin:8px 0 4px; }
+.pf-spark-wrap-m svg { width:100%; height:100%; }
+.spark-axis { display:flex; justify-content:space-between; font-size:9px; font-family:'IBM Plex Mono',monospace; color:var(--tx-4); letter-spacing:0.05em; }
+
+/* â”€â”€ Mover Hero â”€â”€ */
+.mover-hero { border-radius:var(--r); padding:12px 16px; display:flex; align-items:center; gap:12px; }
+.mover-hero.up   { background:var(--gain-dim); border:1px solid oklch(0.80 0.155 152 / 0.25); }
+.mover-hero.down { background:var(--loss-dim); border:1px solid oklch(0.685 0.185 25 / 0.25); }
+.mover-hero .arrow { font-size:20px; }
+.mover-hero.up .arrow { color:var(--gain); } .mover-hero.down .arrow { color:var(--loss); }
+.mover-hero .mtick { font-family:'IBM Plex Mono',monospace; font-size:18px; font-weight:700; }
+.mover-hero .mname { font-size:11px; color:var(--tx-3); }
+.mover-hero .mpct { margin-left:auto; text-align:right; }
+.mover-hero .badge { font-size:9px; color:var(--tx-4); letter-spacing:0.08em; text-transform:uppercase; }
+.mover-hero .p { font-family:'IBM Plex Mono',monospace; font-size:22px; font-weight:700; }
+.mover-hero.up .p { color:var(--gain); } .mover-hero.down .p { color:var(--loss); }
+.mover-hero .d { font-size:12px; color:var(--tx-3); }
+
+/* â”€â”€ Ticker strip â”€â”€ */
+#m-ticker { display:flex; overflow-x:auto; gap:10px; padding:4px 0; scrollbar-width:none; }
+#m-ticker::-webkit-scrollbar { display:none; }
+.tk-m { flex-shrink:0; display:flex; flex-direction:column; align-items:center; background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:8px 12px; gap:2px; }
+.tk-m .sym  { font-family:'IBM Plex Mono',monospace; font-size:12px; font-weight:700; }
+.tk-m .px   { font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--tx-3); }
+.tk-m .chg  { font-size:11px; font-weight:700; }
+
+/* â”€â”€ News â”€â”€ */
+.nart-m { padding:10px 0; border-bottom:1px solid oklch(0.285 0.012 255 / 0.4); }
+.nart-m:last-child { border-bottom:none; }
+.nart-m .top { display:flex; align-items:center; gap:6px; margin-bottom:4px; flex-wrap:wrap; }
+.nart-m .src  { font-size:9.5px; color:var(--tx-4); font-weight:600; letter-spacing:0.06em; text-transform:uppercase; }
+.nart-m .time { font-size:9.5px; color:var(--tx-4); margin-left:auto; }
+.nart-m .ttl  { font-size:13px; line-height:1.4; }
+.nart-m .sum  { font-size:11.5px; color:var(--tx-3); line-height:1.4; margin-top:3px; }
+.nart-m.fin   { border-left:2px solid var(--acc); padding-left:10px; }
+.tickerchip { font-size:9px; font-weight:700; font-family:'IBM Plex Mono',monospace; padding:1px 5px; border-radius:3px; background:oklch(0.815 0.125 78 / 0.15); color:var(--acc); }
+.tickerchip.up { background:var(--gain-dim); color:var(--gain); }
+.tickerchip.down { background:var(--loss-dim); color:var(--loss); }
+.cyber-art-m { padding:10px 0; border-bottom:1px solid oklch(0.285 0.012 255 / 0.4); }
+.cyber-art-m:last-child { border-bottom:none; }
+.cyber-art-m .c-ttl  { font-size:13px; line-height:1.4; }
+.cyber-art-m .c-meta { display:flex; align-items:center; gap:6px; margin-top:4px; flex-wrap:wrap; }
+.cyber-art-m .c-src  { font-size:9.5px; color:var(--tx-4); font-weight:600; letter-spacing:0.06em; }
+.ctag { font-size:9px; font-weight:700; padding:1px 5px; border-radius:3px; font-family:'IBM Plex Mono',monospace; }
+.ctag.cmmc   { background:oklch(0.72 0.13 70 / 0.2);   color:var(--acc); }
+.ctag.ai     { background:oklch(0.74 0.105 232 / 0.2); color:var(--cyber); }
+.ctag.dib    { background:oklch(0.72 0.13 70 / 0.2);   color:var(--acc); }
+.ctag.threat { background:oklch(0.685 0.185 25 / 0.2); color:var(--loss); }
+.ctag.policy { background:oklch(0.285 0.012 255 / 0.5);color:var(--tx-3); }
+.ctag.breach { background:oklch(0.685 0.185 25 / 0.2); color:var(--loss); }
+#mc-cyber { border-left:3px solid var(--cyber); }
+#mc-cyber::before { background:linear-gradient(110deg, var(--cyber-dim), transparent 55%); }
+
+/* â”€â”€ Weather â”€â”€ */
+#mc-weather { border-left:3px solid oklch(0.74 0.10 210); }
+.wx-main-m { display:flex; align-items:center; gap:16px; margin-bottom:12px; }
+.wx-temp-m { font-family:'IBM Plex Mono',monospace; font-size:48px; font-weight:700; line-height:1; }
+.wx-temp-m .deg { font-size:28px; color:var(--tx-3); }
+.wx-right .wx-ico-m   { font-size:28px; }
+.wx-right .wx-cond-m  { font-size:13px; color:var(--tx-2); }
+.wx-right .wx-feels-m { font-size:11px; color:var(--tx-4); }
+.wx-stats-m { display:grid; grid-template-columns:1fr 1fr; gap:6px 12px; margin-bottom:12px; }
+.wx-stat-m .k { font-size:9.5px; color:var(--tx-4); text-transform:uppercase; letter-spacing:0.08em; }
+.wx-stat-m .v { font-size:12px; font-weight:600; color:var(--tx-2); }
+.wx-fc-m { display:flex; flex-direction:column; gap:4px; }
+.wx-fc-row-m { display:flex; align-items:center; gap:8px; font-size:12px; padding:4px 0; border-bottom:1px solid oklch(0.285 0.012 255 / 0.3); }
+.wx-fc-row-m:last-child { border-bottom:none; }
+.wx-fc-day-m  { flex:1; color:var(--tx-3); font-size:11px; }
+.wx-fc-ico-m  { font-size:16px; }
+.wx-fc-cond-m { flex:2; color:var(--tx-2); font-size:11px; }
+.wx-fc-pop-m  { font-size:11px; color:var(--cyber); min-width:32px; }
+.wx-fc-temp-m { font-family:'IBM Plex Mono',monospace; font-size:11px; margin-left:auto; }
+.wx-fc-temp-m .hi { color:var(--tx); font-weight:600; }
+.wx-fc-temp-m .lo { color:var(--tx-4); }
+#wx-loc-m { font-size:10px; color:var(--tx-4); margin-bottom:8px; }
+
+/* â”€â”€ ESPP â”€â”€ */
+.espp-top-m { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.espp-sym-m .t { font-family:'IBM Plex Mono',monospace; font-size:20px; font-weight:700; }
+.espp-sym-m .n { font-size:11px; color:var(--tx-4); }
+.espp-badge-m { font-size:9px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; padding:2px 7px; border-radius:4px; background:oklch(0.815 0.125 78 / 0.15); color:var(--acc); }
+.espp-val-m { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+.espp-val-m .v { font-family:'IBM Plex Mono',monospace; font-size:24px; font-weight:700; }
+.espp-grid-m { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:8px; }
+.espp-cell-m .k { font-size:9.5px; color:var(--tx-4); text-transform:uppercase; letter-spacing:0.08em; }
+.espp-cell-m .v { font-size:13px; font-weight:600; font-family:'IBM Plex Mono',monospace; }
+.espp-pnl-m { display:flex; justify-content:space-between; font-size:12px; padding-top:8px; border-top:1px solid var(--border); }
+</style>
+</head>
+<body>
+
+<!-- â•â•â• HEADER â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+<header id="m-header">
+  <div class="brand">
+    <div class="brand-ring"></div>
+    <div><div class="brand-name">Intelligence</div></div>
+  </div>
+  <div class="header-right">
+    <span id="mkt-badge" class="mkt-badge mkt-closed"><span class="dot"></span> Mkt</span>
+    <span id="conn" class="conn"><span class="led"></span></span>
+    <span id="clock-m" class="mono">â€”</span>
+  </div>
+</header>
+
+<!-- â•â•â• BODY â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+<div id="m-body">
+
+  <!-- Ticker strip -->
+  <div id="m-ticker"></div>
+
+  <!-- â”€â”€ AI Swiper (Briefing / Global / Cyber / Portfolio) â”€â”€ -->
+  <div class="mc" id="ai-swiper-card" style="padding:0">
+    <div id="ai-swiper-viewport">
+      <div id="ai-swiper-track">
+
+        <!-- Slide 0: Briefing -->
+        <div class="ai-swipe-slide" id="slide-briefing">
+          <div class="slide-hd">
+            <span class="ai-dot ai-dot--acc"></span>
+            <span class="slide-label">Morning Briefing</span>
+            <span class="slide-meta" id="briefing-meta">phi3-briefing Â· â€”</span>
+          </div>
+          <div class="panel-progress" id="global-progress"></div>
+          <div class="slide-body" id="briefing-text">Generatingâ€¦</div>
+        </div>
+
+        <!-- Slide 1: Global Feed AI -->
+        <div class="ai-swipe-slide" id="slide-global">
+          <div class="slide-hd">
+            <span class="ai-dot" id="swipe-dot-1"></span>
+            <span class="slide-label" id="swipe-label-1">Global Feed Â· AI</span>
+            <span class="slide-meta" id="swipe-meta-1">â€”</span>
+          </div>
+          <div class="slide-body" id="swipe-body-1">â€”</div>
+        </div>
+
+        <!-- Slide 2: Cyber/DIB AI -->
+        <div class="ai-swipe-slide" id="slide-cyber">
+          <div class="slide-hd">
+            <span class="ai-dot ai-dot--cyber"></span>
+            <span class="slide-label" id="swipe-label-2">Cyber Â· DIB Â· AI</span>
+            <span class="slide-meta" id="swipe-meta-2">â€”</span>
+          </div>
+          <div class="slide-body" id="swipe-body-2">â€”</div>
+        </div>
+
+        <!-- Slide 3: Portfolio Analysis -->
+        <div class="ai-swipe-slide" id="slide-portfolio">
+          <div class="slide-hd">
+            <span class="ai-dot ai-dot--acc"></span>
+            <span class="slide-label" id="swipe-label-3">Portfolio Â· AI</span>
+            <span class="slide-meta" id="swipe-meta-3">â€”</span>
+          </div>
+          <div class="slide-body" id="swipe-body-3">â€”</div>
+        </div>
+
+      </div>
+    </div>
+    <!-- Dots -->
+    <div id="ai-swiper-footer">
+      <span class="sdot sdot-0 active"></span>
+      <span class="sdot sdot-1"></span>
+      <span class="sdot sdot-2"></span>
+      <span class="sdot sdot-3"></span>
+    </div>
+  </div>
+
+  <!-- Portfolio summary -->
+  <div class="mc">
+    <div class="mc-hd">
+      <span class="mc-label">Robinhood Portfolio</span>
+      <span class="mc-sub" id="pf-updated-m">SYNC â€”</span>
+    </div>
+    <div class="pf-eq-row">
+      <div>
+        <div class="pf-equity-label">Total Equity</div>
+        <div id="pf-equity-val-m" class="mono">$â€”</div>
+      </div>
+      <div class="pf-chips">
+        <span class="chip up" id="pf-day-chip-m"><span class="chip-label">Today</span>â€”</span>
+        <span class="chip up" id="pf-tot-chip-m"><span class="chip-label">Lifetime</span>â€”</span>
+      </div>
+    </div>
+    <div class="pf-spark-wrap-m">
+      <svg id="pf-spark-svg-m" viewBox="0 0 400 60" preserveAspectRatio="none"></svg>
+    </div>
+    <div class="spark-axis">
+      <span id="pf-spark-lo-m">â€”</span>
+      <span style="color:var(--tx-4);font-size:9px;letter-spacing:0.1em">5-DAY</span>
+      <span id="pf-spark-hi-m">â€”</span>
+    </div>
+  </div>
+
+  <!-- Top Mover -->
+  <div id="mover-hero-m" class="mover-hero up"></div>
+
+  <!-- Global News -->
+  <div class="mc">
+    <div class="mc-hd">
+      <span class="mc-label">Global Feed</span>
+      <span class="mc-sub">Geopolitics Â· Markets</span>
+    </div>
+    <div id="m-global-list"></div>
+  </div>
+
+  <!-- Cyber -->
+  <div class="mc" id="mc-cyber">
+    <div class="mc-hd">
+      <span class="ai-dot ai-dot--cyber"></span>
+      <span class="mc-label">Cyber Â· DIB Â· AI</span>
+    </div>
+    <div id="m-cyber-list"></div>
+  </div>
+
+  <!-- Weather -->
+  <div class="mc" id="mc-weather">
+    <div class="mc-hd">
+      <span class="ai-dot ai-dot--wx"></span>
+      <span class="mc-label">Weather</span>
+      <span class="mc-sub" id="ai-sum-wx-loc">Orchard Park, NY</span>
+    </div>
+    <div id="wx-loc-m">â€”</div>
+    <div class="wx-main-m">
+      <div class="wx-temp-m mono" id="wx-temp-m">â€”</div>
+      <div class="wx-right">
+        <div class="wx-ico-m" id="wx-ico-m">â›…</div>
+        <div class="wx-cond-m" id="wx-cond-t-m">â€”</div>
+        <div class="wx-feels-m" id="wx-feels-m">â€”</div>
+      </div>
+    </div>
+    <div class="wx-stats-m" id="wx-stats-m"></div>
+    <div class="wx-fc-m" id="wx-forecast-m"></div>
+  </div>
+
+  <!-- ESPP -->
+  <div class="mc">
+    <div class="mc-hd"><span class="mc-label">ESPP Â· Moog</span></div>
+    <div id="m-espp-body"></div>
+  </div>
+
+</div>
+
+<!-- Hidden stubs for panels.js compatibility -->
+<div style="display:none">
+  <div id="pf-equity-val"></div><div id="pf-day-chip"></div><div id="pf-tot-chip"></div>
+  <div id="pf-updated"></div><div id="pf-spark-svg"></div><div id="pf-spark-lo"></div>
+  <div id="pf-spark-hi"></div><div id="mover-hero"></div><div id="holdings-track"></div>
+  <div id="global-track"></div><div id="cyber-track"></div><div id="ticker-track"></div>
+  <div id="espp-body"></div><div id="wx-loc"></div><div id="wx-temp"></div>
+  <div id="wx-ico"></div><div id="wx-cond-t"></div><div id="wx-feels"></div>
+  <div id="wx-stats"></div><div id="wx-forecast"></div><div id="ai-sum-weather"></div>
+  <div id="cyber-digest-note"></div>
+  <!-- Carousel stubs â€” Carousel is overridden in mobile.js -->
+  <div id="ai-carousel-card"></div><div id="ai-carousel-body"></div>
+  <div id="ai-carousel-dot"></div><div id="ai-carousel-label"></div>
+  <div id="ai-carousel-meta"></div>
+  <span class="cdot cdot-0"></span><span class="cdot cdot-1"></span><span class="cdot cdot-2"></span>
+</div>
+
+<script src="js/mock-data.js?v=24"></script>
+<script src="js/format.js?v=24"></script>
+<script src="js/api.js?v=24"></script>
+<script src="js/panels.js?v=24"></script>
+<script src="js/mobile.js?v=24"></script>
+</body>
+</html>
+

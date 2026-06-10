@@ -1,0 +1,9 @@
+# Normalize line endings — shell scripts must stay LF or they break on Linux
+* text=auto
+*.sh text eol=lf
+*.py text eol=lf
+*.yml text eol=lf
+Dockerfile text eol=lf
+*.Modelfile text eol=lf
+*.bat text eol=crlf
+*.png binary

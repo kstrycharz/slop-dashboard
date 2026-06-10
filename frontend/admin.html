@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Config</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0a0a0f;
+    color: #c8cdd6;
+    font-family: 'IBM Plex Mono', 'Courier New', monospace;
+    font-size: 13px;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+  }
+
+  .shell {
+    width: 100%;
+    max-width: 560px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+  .brand-mark {
+    width: 32px; height: 32px;
+    border: 1.5px solid #2a6ef5;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .brand-mark::after { content: ''; width: 8px; height: 8px; background: #2a6ef5; border-radius: 50%; }
+  .brand-title { font-size: 15px; font-weight: 700; color: #e8eaf0; letter-spacing: .04em; }
+  .brand-sub { font-size: 10px; color: #4a5060; margin-top: 2px; letter-spacing: .08em; text-transform: uppercase; }
+
+  .section {
+    background: #111118;
+    border: 1px solid #1e2030;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+
+  .section-head {
+    background: #13131c;
+    border-bottom: 1px solid #1e2030;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-head .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+  }
+  .dot-rh   { background: #f5a623; }
+  .dot-espp { background: #2a6ef5; }
+  .dot-vault { background: #50fa7b; }
+  .section-head .label { font-size: 11px; font-weight: 700; color: #e8eaf0; letter-spacing: .08em; text-transform: uppercase; }
+  .section-head .sub { margin-left: auto; font-size: 10px; color: #3a4050; }
+
+  .fields { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+
+  .field label {
+    display: block;
+    font-size: 10px;
+    color: #4a5060;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+  .field input {
+    width: 100%;
+    background: #0d0d14;
+    border: 1px solid #1e2030;
+    border-radius: 4px;
+    color: #c8cdd6;
+    font-family: inherit;
+    font-size: 13px;
+    padding: 8px 10px;
+    outline: none;
+    transition: border-color .15s;
+  }
+  .field input:focus { border-color: #2a6ef5; }
+  .field input::placeholder { color: #2a3040; }
+  .field .hint { font-size: 10px; color: #3a4050; margin-top: 4px; }
+
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .btn {
+    width: 100%;
+    padding: 10px;
+    background: #2a6ef5;
+    border: none;
+    border-radius: 4px;
+    color: #fff;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    cursor: pointer;
+    transition: background .15s;
+    margin-top: 4px;
+  }
+  .btn:hover { background: #3a7eff; }
+  .btn:disabled { background: #1e2030; color: #3a4050; cursor: not-allowed; }
+  .btn.danger { background: #c0392b; }
+  .btn.danger:hover { background: #e74c3c; }
+
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: #111118; border: 1px solid #1e2030;
+    border-radius: 6px; padding: 12px 16px;
+    font-size: 12px; color: #c8cdd6;
+    display: none; align-items: center; gap: 8px;
+    box-shadow: 0 4px 24px rgba(0,0,0,.5);
+  }
+  .toast.show { display: flex; }
+  .toast.ok  .ti { color: #50fa7b; }
+  .toast.err .ti { color: #e74c3c; }
+
+  .vault-status {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 16px;
+    font-size: 11px; color: #4a5060;
+  }
+  .vault-status .led {
+    width: 6px; height: 6px; border-radius: 50%; background: #3a4050;
+  }
+  .vault-status.ok .led  { background: #50fa7b; box-shadow: 0 0 6px #50fa7b88; }
+  .vault-status.err .led { background: #e74c3c; }
+  .vault-status .vt { color: #c8cdd6; }
+
+  .divider { border: none; border-top: 1px solid #1e2030; margin: 0 16px; }
+
+  .warning {
+    background: #1a1208;
+    border: 1px solid #3a2800;
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 11px;
+    color: #8a6a20;
+    margin-bottom: 16px;
+    display: flex;
+    gap: 8px;
+  }
+
+  /* ── Telemetry ── */
+  .telem-grid {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .telem-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .telem-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .telem-led {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #3a4050; flex-shrink: 0;
+    transition: background .3s;
+  }
+  .telem-led.ok  { background: #50fa7b; box-shadow: 0 0 6px #50fa7b88; }
+  .telem-led.err { background: #e74c3c; box-shadow: 0 0 6px #e74c3c55; }
+  .telem-led.spin { background: #f5a623; animation: pulse .8s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+  .telem-name {
+    font-size: 11px; font-weight: 700; color: #c8cdd6; letter-spacing: .04em;
+  }
+  .telem-detail {
+    font-size: 10px; color: #4a5060; margin-left: 15px;
+  }
+  .telem-detail.ok-text  { color: #3a8050; }
+  .telem-detail.err-text { color: #8a3030; }
+  .telem-sub {
+    margin-left: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .telem-sub-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 10px;
+    color: #4a5060;
+  }
+  .telem-sub-row .telem-led { width: 5px; height: 5px; margin-top: 2px; }
+  .telem-sub-row .resp {
+    font-style: italic; color: #3a6040;
+    word-break: break-word;
+  }
+  .telem-footer {
+    padding: 10px 16px;
+    border-top: 1px solid #1e2030;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .telem-timestamp { font-size: 10px; color: #3a4050; }
+
+  /* ── AI Status rows ── */
+  .ai-stat-row {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 11px;
+  }
+  .ai-stat-led {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #3a4050; flex-shrink: 0;
+    transition: background .3s;
+  }
+  .ai-stat-led.idle    { background: #3a4050; }
+  .ai-stat-led.gen     { background: #f5a623; animation: pulse .8s ease-in-out infinite; }
+  .ai-stat-led.done    { background: #50fa7b; box-shadow: 0 0 6px #50fa7b88; }
+  .ai-stat-led.err     { background: #e74c3c; }
+  .ai-stat-name { color: #c8cdd6; font-weight: 700; width: 140px; flex-shrink: 0; }
+  .ai-stat-detail { color: #4a5060; font-size: 10px; }
+
+  .btn-sm {
+    padding: 6px 14px;
+    background: #1a2035;
+    border: 1px solid #2a3050;
+    border-radius: 4px;
+    color: #c8cdd6;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  .btn-sm:hover { background: #1e2845; border-color: #3a5080; }
+  .btn-sm:disabled { color: #3a4050; cursor: not-allowed; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="brand">
+    <div class="brand-mark"></div>
+    <div>
+      <div class="brand-title">Intelligence · Config</div>
+      <div class="brand-sub">Admin · Not indexed · Local only</div>
+    </div>
+  </div>
+
+  <div class="warning">
+    ⚠ This page is not linked from the dashboard. Keep this URL private.
+    Credentials are stored in Infisical vault — never in plain text.
+  </div>
+
+  <!-- Live AI Query Status -->
+  <div class="section">
+    <div class="section-head">
+      <span class="dot" style="background:#9b59b6"></span>
+      <span class="label">Live AI Status</span>
+      <span class="sub" id="ai-ws-badge" style="display:flex;align-items:center;gap:5px">
+        <span id="ai-ws-led" style="width:6px;height:6px;border-radius:50%;background:#3a4050;flex-shrink:0"></span>
+        <span id="ai-ws-txt">connecting…</span>
+      </span>
+    </div>
+    <div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+
+      <div class="ai-stat-row" id="ais-briefing">
+        <span class="ai-stat-led"></span>
+        <span class="ai-stat-name">Morning Briefing</span>
+        <span class="ai-stat-detail">—</span>
+      </div>
+      <div class="ai-stat-row" id="ais-global">
+        <span class="ai-stat-led"></span>
+        <span class="ai-stat-name">Global Digest</span>
+        <span class="ai-stat-detail">—</span>
+      </div>
+      <div class="ai-stat-row" id="ais-cyber">
+        <span class="ai-stat-led"></span>
+        <span class="ai-stat-name">Cyber / DIB Digest</span>
+        <span class="ai-stat-detail">—</span>
+      </div>
+      <div class="ai-stat-row" id="ais-portfolio">
+        <span class="ai-stat-led"></span>
+        <span class="ai-stat-name">Portfolio Analysis</span>
+        <span class="ai-stat-detail">—</span>
+      </div>
+
+      <div style="border-top:1px solid #1e2030;margin-top:2px;padding-top:10px">
+        <div id="ais-preview" style="font-size:10px;color:#4a5060;line-height:1.5;font-style:italic;min-height:16px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Telemetry -->
+  <div class="section">
+    <div class="section-head">
+      <span class="dot" style="background:#00d4aa"></span>
+      <span class="label">Connection Telemetry</span>
+      <span class="sub" id="telem-countdown">next check in —</span>
+    </div>
+    <div class="telem-grid">
+
+      <!-- Robinhood -->
+      <div class="telem-row">
+        <div class="telem-header">
+          <span class="telem-led" id="tl-rh-led"></span>
+          <span class="telem-name">Robinhood API</span>
+        </div>
+        <div class="telem-detail" id="tl-rh-detail">—</div>
+      </div>
+
+      <!-- RSS Feeds -->
+      <div class="telem-row">
+        <div class="telem-header">
+          <span class="telem-led" id="tl-rss-led"></span>
+          <span class="telem-name">RSS Feeds</span>
+        </div>
+        <div class="telem-detail" id="tl-rss-detail">—</div>
+        <div class="telem-sub" id="tl-rss-sub"></div>
+      </div>
+
+      <!-- AI Models -->
+      <div class="telem-row">
+        <div class="telem-header">
+          <span class="telem-led" id="tl-ai-led"></span>
+          <span class="telem-name">Local AI Models</span>
+        </div>
+        <div class="telem-detail" id="tl-ai-detail">—</div>
+        <div class="telem-sub" id="tl-ai-sub"></div>
+      </div>
+
+      <!-- AI Digest Cache -->
+      <div class="telem-row" style="border-top:1px solid #1e2030;padding-top:10px;margin-top:2px">
+        <div class="telem-header">
+          <span class="telem-led" id="tl-digest-led"></span>
+          <span class="telem-name">AI Digest Cache</span>
+        </div>
+        <div class="telem-detail" id="tl-digest-detail">—</div>
+        <div class="telem-sub" id="tl-digest-sub"></div>
+      </div>
+
+    </div>
+    <div class="telem-footer">
+      <span class="telem-timestamp" id="telem-ts">Never tested</span>
+      <button class="btn-sm" id="telem-run-btn" onclick="runTelemetry()">Run Tests</button>
+    </div>
+  </div>
+
+  <!-- Vault Status -->
+  <div class="section">
+    <div class="section-head">
+      <span class="dot dot-vault"></span>
+      <span class="label">Infisical Vault</span>
+      <span class="sub" id="vault-url">—</span>
+    </div>
+    <div class="vault-status" id="vault-status">
+      <span class="led"></span>
+      <span class="vt" id="vault-status-text">Checking...</span>
+    </div>
+  </div>
+
+  <!-- Robinhood -->
+  <div class="section">
+    <div class="section-head">
+      <span class="dot dot-rh"></span>
+      <span class="label">Robinhood</span>
+      <span class="sub" id="rh-status-badge">—</span>
+    </div>
+    <div class="fields">
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="rh-username" placeholder="you@example.com" autocomplete="off">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="rh-password" placeholder="••••••••" autocomplete="new-password">
+      </div>
+      <!-- Step 1 -->
+      <button class="btn" id="rh-send-sms" onclick="startLogin()">Connect Robinhood</button>
+
+      <!-- Step 2 — shown while waiting for push approval -->
+      <div id="rh-mfa-step" style="display:none">
+        <div style="padding:10px 0 8px;font-size:12px;color:#f5a623;text-align:center">
+          &#128241; Check your Robinhood app and approve the notification
+        </div>
+        <button class="btn" id="rh-approved" onclick="pushApproved()">I Approved It</button>
+      </div>
+
+      <div style="border-top:1px solid #1e2030;margin-top:8px;padding-top:12px">
+        <div style="font-size:10px;color:#4a5060;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px">Or paste token from browser devtools</div>
+        <div class="field">
+          <label>Bearer Token (from robinhood.com DevTools → Network → Authorization header)</label>
+          <input type="password" id="rh-token" placeholder="eyJhbGci..." autocomplete="off">
+          <div class="hint">Open robinhood.com → DevTools (F12) → Network tab → click any request → Headers → copy the Authorization value (without "Bearer ")</div>
+        </div>
+        <button class="btn" onclick="saveToken()" style="margin-top:4px">Import Token</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Robinhood Managed Portfolio -->
+  <div class="section">
+    <div class="section-head">
+      <span class="dot" style="background:#f5a623"></span>
+      <span class="label">RH Managed Portfolio</span>
+      <span class="sub">Manual · No API access</span>
+    </div>
+    <div class="fields">
+      <div class="row">
+        <div class="field">
+          <label>Current Value ($)</label>
+          <input type="number" id="managed-value" placeholder="5099.00" step="0.01">
+        </div>
+        <div class="field">
+          <label>Amount Invested ($)</label>
+          <input type="number" id="managed-cost" placeholder="5000.00" step="0.01">
+        </div>
+      </div>
+      <div class="field">
+        <div class="hint">Update this whenever you check the Robinhood app. Used to show equity + lifetime return on the dashboard.</div>
+      </div>
+      <button class="btn" id="managed-save" onclick="saveManaged()">Save to Vault</button>
+    </div>
+  </div>
+
+  <!-- ESPP -->
+  <div class="section">
+    <div class="section-head">
+      <span class="dot dot-espp"></span>
+      <span class="label">ESPP · Moog.B</span>
+      <span class="sub">yfinance · MOG.B</span>
+    </div>
+    <div class="fields">
+      <div class="row">
+        <div class="field">
+          <label>Shares</label>
+          <input type="number" id="espp-shares" placeholder="0.00" step="0.01">
+        </div>
+        <div class="field">
+          <label>Cost Basis / Share</label>
+          <input type="number" id="espp-cost" placeholder="0.00" step="0.01">
+        </div>
+      </div>
+      <button class="btn" id="espp-save" onclick="saveESPP()">Save to Vault</button>
+    </div>
+  </div>
+
+  <!-- Display & Location -->
+  <div class="section">
+    <div class="section-head">
+      <span class="dot" style="background:#00d4aa"></span>
+      <span class="label">Display &amp; Location</span>
+      <span class="sub">Dashboard branding &amp; weather</span>
+    </div>
+    <div class="fields">
+      <div class="field">
+        <label>Your Name</label>
+        <input type="text" id="display-name" placeholder="Kyle" autocomplete="off">
+        <div class="hint">Shown in the dashboard header as "Personal Command · [name]"</div>
+      </div>
+      <div class="field">
+        <label>Weather Location Name</label>
+        <input type="text" id="weather-location" placeholder="Orchard Park, NY" autocomplete="off">
+        <div class="hint">Display name shown on the dashboard.</div>
+      </div>
+      <div class="field">
+        <label>ZIP Code <span id="zip-status" style="color:#4a5060;font-weight:400;letter-spacing:0;text-transform:none"></span></label>
+        <input type="text" id="weather-zip" placeholder="14127" maxlength="5" autocomplete="off"
+               oninput="onZipInput(this.value)">
+        <div class="hint">Enter a US ZIP to auto-fill lat/lon and location name. Or set lat/lon manually below.</div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label>Latitude</label>
+          <input type="number" id="weather-lat" placeholder="42.7629" step="0.0001">
+        </div>
+        <div class="field">
+          <label>Longitude</label>
+          <input type="number" id="weather-lon" placeholder="-78.7442" step="0.0001">
+        </div>
+      </div>
+      <div class="field">
+        <div class="hint">Lat/lon used by Open-Meteo. Takes effect on the next weather poll (~15 min) after saving.</div>
+      </div>
+      <button class="btn" id="user-config-save" onclick="saveUserConfig()">Save Display &amp; Location</button>
+    </div>
+  </div>
+
+  <!-- AI -->
+  <div class="section">
+    <div class="section-head">
+      <span class="dot" style="background:#9b59b6"></span>
+      <span class="label">AI Summaries</span>
+      <span class="sub">phi3-briefing · gemma2:2b</span>
+    </div>
+    <div class="fields">
+      <div style="font-size:10px;color:#4a5060;line-height:1.5">
+        Clears cached briefing, cyber digest, and portfolio analysis so they regenerate on next page load. Use this after market open or after importing a new Robinhood token.
+      </div>
+      <button class="btn" id="ai-regen-btn" onclick="regenAI()" style="background:#7c3aed">Force Regenerate All AI Summaries</button>
+    </div>
+  </div>
+
+  <!-- Danger zone -->
+  <div class="section">
+    <div class="section-head">
+      <span class="dot" style="background:#e74c3c"></span>
+      <span class="label">Actions</span>
+    </div>
+    <div class="fields">
+      <button class="btn" onclick="triggerSync()">Force Robinhood Sync Now</button>
+      <button class="btn danger" onclick="clearVault()">Clear All Vault Secrets</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast">
+  <span class="ti" id="toast-icon">✓</span>
+  <span id="toast-msg">Saved.</span>
+</div>
+
+<script>
+const API = (window.DASH_CONFIG && window.DASH_CONFIG.httpBase) || window.location.origin;
+
+function toast(msg, ok = true) {
+  const el = document.getElementById('toast');
+  el.className = 'toast show ' + (ok ? 'ok' : 'err');
+  document.getElementById('toast-icon').textContent = ok ? '✓' : '✗';
+  document.getElementById('toast-msg').textContent = msg;
+  setTimeout(() => { el.className = 'toast'; }, 3500);
+}
+
+async function post(path, body) {
+  const r = await fetch(API + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+async function checkVault() {
+  const el = document.getElementById('vault-status');
+  const txt = document.getElementById('vault-status-text');
+  try {
+    const data = await fetch(API + '/admin/vault/status').then(r => r.json());
+    el.className = 'vault-status ok';
+    txt.textContent = 'Connected · ' + (data.secrets_count ?? '?') + ' secrets stored';
+    document.getElementById('vault-url').textContent = data.vault_url || '';
+    loadCurrentValues();
+  } catch (e) {
+    el.className = 'vault-status err';
+    txt.textContent = 'Vault unreachable — check Infisical container';
+  }
+}
+
+async function loadCurrentValues() {
+  try {
+    const data = await fetch(API + '/admin/config').then(r => r.json());
+    if (data.rh_username) {
+      document.getElementById('rh-username').value = data.rh_username;
+      document.getElementById('rh-status-badge').textContent = 'Configured ✓';
+    }
+    if (data.espp_shares)      document.getElementById('espp-shares').value      = data.espp_shares;
+    if (data.espp_cost)        document.getElementById('espp-cost').value        = data.espp_cost;
+    if (data.managed_value)    document.getElementById('managed-value').value    = data.managed_value;
+    if (data.managed_cost)     document.getElementById('managed-cost').value     = data.managed_cost;
+    if (data.display_name)     document.getElementById('display-name').value     = data.display_name;
+    if (data.weather_location) document.getElementById('weather-location').value = data.weather_location;
+    if (data.weather_lat)      document.getElementById('weather-lat').value      = data.weather_lat;
+    if (data.weather_lon)      document.getElementById('weather-lon').value      = data.weather_lon;
+  } catch (e) {}
+}
+
+let _zipTimer = null;
+function onZipInput(val) {
+  const status = document.getElementById('zip-status');
+  if (val.length < 5) { status.textContent = ''; return; }
+  clearTimeout(_zipTimer);
+  status.textContent = '— looking up…';
+  status.style.color = '#4a5060';
+  _zipTimer = setTimeout(() => _lookupZip(val), 400);
+}
+
+async function _lookupZip(zip) {
+  const status = document.getElementById('zip-status');
+  try {
+    const data = await fetch(`https://api.zippopotam.us/us/${zip}`).then(r => {
+      if (!r.ok) throw new Error('not found');
+      return r.json();
+    });
+    const place = data.places[0];
+    const name = place['place name'] + ', ' + place['state abbreviation'];
+    document.getElementById('weather-location').value = name;
+    document.getElementById('weather-lat').value = parseFloat(place.latitude).toFixed(4);
+    document.getElementById('weather-lon').value = parseFloat(place.longitude).toFixed(4);
+    status.textContent = '— ✓ ' + name;
+    status.style.color = '#50fa7b';
+  } catch (e) {
+    status.textContent = '— ZIP not found';
+    status.style.color = '#e74c3c';
+  }
+}
+
+async function saveUserConfig() {
+  const btn = document.getElementById('user-config-save');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    await post('/admin/config/user', {
+      display_name:     document.getElementById('display-name').value.trim(),
+      weather_location: document.getElementById('weather-location').value.trim(),
+      weather_lat:      document.getElementById('weather-lat').value.trim(),
+      weather_lon:      document.getElementById('weather-lon').value.trim(),
+    });
+    toast('Display & location saved — dashboard will update on next load');
+  } catch (e) {
+    toast('Error: ' + e.message, false);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Save Display & Location';
+  }
+}
+
+let _pollTimer = null;
+
+async function startLogin() {
+  const username = document.getElementById('rh-username').value.trim();
+  const password = document.getElementById('rh-password').value;
+  if (!username || !password) { toast('Enter email and password first', false); return; }
+
+  const btn = document.getElementById('rh-send-sms');
+  btn.disabled = true; btn.textContent = 'Connecting…';
+  try {
+    await post('/admin/robinhood/login/start', { username, password });
+    toast('Push notification sent — approve in your Robinhood app');
+    document.getElementById('rh-mfa-step').style.display = '';
+    document.getElementById('rh-password').value = '';
+    _pollLoginStatus();
+  } catch (e) {
+    toast('Error: ' + e.message, false);
+    btn.disabled = false; btn.textContent = 'Connect Robinhood';
+  }
+}
+
+async function saveToken() {
+  const token = document.getElementById('rh-token').value.trim().replace(/^Bearer\s+/i, '');
+  if (!token) { toast('Paste the token first', false); return; }
+  try {
+    await post('/admin/robinhood/token', { token });
+    document.getElementById('rh-status-badge').textContent = 'Connected ✓';
+    document.getElementById('rh-token').value = '';
+    toast('Robinhood token saved — portfolio data will start flowing');
+  } catch (e) {
+    toast('Error: ' + e.message, false);
+  }
+}
+
+async function pushApproved() {
+  const btn = document.getElementById('rh-approved');
+  btn.disabled = true; btn.textContent = 'Completing login…';
+  try {
+    await post('/admin/robinhood/login/approved', {});
+  } catch (e) {
+    toast('Error: ' + e.message, false);
+    btn.disabled = false; btn.textContent = 'I Approved It';
+  }
+}
+
+function _pollLoginStatus() {
+  if (_pollTimer) clearInterval(_pollTimer);
+  _pollTimer = setInterval(async () => {
+    try {
+      const s = await fetch(API + '/admin/robinhood/login/status').then(r => r.json());
+      if (s.status === 'success') {
+        clearInterval(_pollTimer);
+        document.getElementById('rh-status-badge').textContent = 'Connected ✓';
+        document.getElementById('rh-mfa-step').style.display = 'none';
+        document.getElementById('rh-send-sms').disabled = false;
+        document.getElementById('rh-send-sms').textContent = 'Connect Robinhood';
+        toast('Robinhood connected ✓ — portfolio data will start flowing');
+      } else if (s.status === 'error') {
+        clearInterval(_pollTimer);
+        toast('Login failed: ' + s.error, false);
+        document.getElementById('rh-mfa-step').style.display = 'none';
+        document.getElementById('rh-send-sms').disabled = false;
+        document.getElementById('rh-send-sms').textContent = 'Connect Robinhood';
+      }
+    } catch (e) {}
+  }, 1500);
+}
+
+async function saveManaged() {
+  const btn = document.getElementById('managed-save');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    await post('/admin/credentials/managed', {
+      current_value: parseFloat(document.getElementById('managed-value').value) || 0,
+      cost_basis:    parseFloat(document.getElementById('managed-cost').value)   || 0,
+    });
+    toast('Managed portfolio saved to vault');
+  } catch (e) {
+    toast('Error: ' + e.message, false);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Save to Vault';
+  }
+}
+
+async function saveESPP() {
+  const btn = document.getElementById('espp-save');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    await post('/admin/credentials/espp', {
+      shares:     parseFloat(document.getElementById('espp-shares').value) || 0,
+      cost_basis: parseFloat(document.getElementById('espp-cost').value)   || 0,
+    });
+    toast('ESPP details saved to vault');
+  } catch (e) {
+    toast('Error: ' + e.message, false);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Save to Vault';
+  }
+}
+
+async function triggerSync() {
+  try {
+    await post('/admin/sync/robinhood', {});
+    toast('Robinhood sync triggered');
+  } catch (e) {
+    toast('Error: ' + e.message, false);
+  }
+}
+
+async function regenAI() {
+  const btn = document.getElementById('ai-regen-btn');
+  btn.disabled = true; btn.textContent = 'Clearing cache…';
+  try {
+    const data = await post('/admin/ai/regenerate', {});
+    toast(`Regenerating — dashboard will update automatically in ~30s`);
+  } catch (e) {
+    toast('Error: ' + e.message, false);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Force Regenerate All AI Summaries';
+  }
+}
+
+async function clearVault() {
+  if (!confirm('Delete ALL secrets from vault? This cannot be undone.')) return;
+  try {
+    await fetch(API + '/admin/vault/clear', { method: 'DELETE' });
+    toast('Vault cleared');
+  } catch (e) {
+    toast('Error: ' + e.message, false);
+  }
+}
+
+checkVault();
+
+// ── Telemetry ──────────────────────────────────────────────────────────────
+
+const TELEM_INTERVAL = 3600; // seconds between auto-runs
+let _telemTimer = null;
+let _telemCountdown = TELEM_INTERVAL;
+let _telemCountdownTimer = null;
+
+function _setLed(id, state) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.className = 'telem-led ' + state; // ok | err | spin | ''
+}
+
+function _setText(id, text, cls) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = text;
+  el.className = 'telem-detail' + (cls ? ' ' + cls : '');
+}
+
+function _setSub(id, html) {
+  const el = document.getElementById(id);
+  if (el) el.innerHTML = html;
+}
+
+async function runTelemetry() {
+  const btn = document.getElementById('telem-run-btn');
+  btn.disabled = true;
+  btn.textContent = 'Testing…';
+
+  // Reset to spinning
+  ['tl-rh-led','tl-rss-led','tl-ai-led'].forEach(id => _setLed(id, 'spin'));
+  _setText('tl-rh-detail',  'Checking…');
+  _setText('tl-rss-detail', 'Checking…');
+  _setText('tl-ai-detail',  'Checking…');
+  _setSub('tl-rss-sub', '');
+  _setSub('tl-ai-sub', '');
+
+  await Promise.all([
+    _checkRobinhood(),
+    _checkRSS(),
+    _checkAI(),
+    _checkDigests(),
+  ]);
+
+  const now = new Date();
+  document.getElementById('telem-ts').textContent =
+    'Last tested: ' + now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+
+  btn.disabled = false;
+  btn.textContent = 'Run Tests';
+
+  // Reset countdown
+  _startCountdown();
+}
+
+async function _checkRobinhood() {
+  try {
+    const data = await fetch(API + '/admin/telemetry/robinhood').then(r => r.json());
+    if (data.ok) {
+      _setLed('tl-rh-led', 'ok');
+      _setText('tl-rh-detail', data.detail || 'Connected', 'ok-text');
+    } else {
+      _setLed('tl-rh-led', 'err');
+      _setText('tl-rh-detail', data.error || 'Unreachable', 'err-text');
+    }
+  } catch (e) {
+    _setLed('tl-rh-led', 'err');
+    _setText('tl-rh-detail', 'Request failed: ' + e.message, 'err-text');
+  }
+}
+
+async function _checkRSS() {
+  try {
+    const data = await fetch(API + '/admin/telemetry/rss').then(r => r.json());
+    const feeds = data.feeds || [];
+    const okCount = feeds.filter(f => f.ok).length;
+    _setLed('tl-rss-led', data.ok ? 'ok' : 'err');
+    _setText('tl-rss-detail', `${okCount}/${feeds.length} feeds reachable`, data.ok ? 'ok-text' : 'err-text');
+
+    const rows = feeds.map(f => {
+      const ledCls = f.ok ? 'ok' : 'err';
+      const info = f.ok ? ('HTTP ' + f.status) : (f.error || 'HTTP ' + f.status);
+      return `<div class="telem-sub-row">
+        <span class="telem-led ${ledCls}"></span>
+        <span>${f.name} — ${info}</span>
+      </div>`;
+    }).join('');
+    _setSub('tl-rss-sub', rows);
+  } catch (e) {
+    _setLed('tl-rss-led', 'err');
+    _setText('tl-rss-detail', 'Request failed: ' + e.message, 'err-text');
+  }
+}
+
+async function _checkAI() {
+  try {
+    const data = await fetch(API + '/admin/telemetry/ai').then(r => r.json());
+    const models = data.models || [];
+    const okCount = models.filter(m => m.ok).length;
+    _setLed('tl-ai-led', data.ok ? 'ok' : 'err');
+    _setText('tl-ai-detail', `${okCount}/${models.length} models responding`, data.ok ? 'ok-text' : 'err-text');
+
+    const rows = models.map(m => {
+      const ledCls = m.ok ? 'ok' : 'err';
+      const body = m.ok
+        ? `<span class="resp">"${m.response}"</span>`
+        : `<span style="color:#8a3030">${m.error || 'No response'}</span>`;
+      return `<div class="telem-sub-row">
+        <span class="telem-led ${ledCls}"></span>
+        <span style="color:#c8cdd6;flex-shrink:0">${m.model}</span>
+        <span>— </span>${body}
+      </div>`;
+    }).join('');
+    _setSub('tl-ai-sub', rows);
+  } catch (e) {
+    _setLed('tl-ai-led', 'err');
+    _setText('tl-ai-detail', 'Request failed: ' + e.message, 'err-text');
+  }
+}
+
+async function _checkDigests() {
+  try {
+    const data = await fetch(API + '/admin/telemetry/digests').then(r => r.json());
+    const digests = data.digests || [];
+    const cachedCount = digests.filter(d => d.cached).length;
+    const allCached = cachedCount === digests.length;
+    _setLed('tl-digest-led', allCached ? 'ok' : (cachedCount > 0 ? 'err' : 'err'));
+    _setText('tl-digest-detail', `${cachedCount}/${digests.length} cached`, allCached ? 'ok-text' : 'err-text');
+
+    const rows = digests.map(d => {
+      const ledCls = d.cached ? 'ok' : 'err';
+      let info = '';
+      if (d.cached) {
+        const m = Math.floor(d.ttl_seconds / 60);
+        const ttlStr = m > 0 ? `expires in ${m}m` : `expires soon`;
+        const genStr = d.generated_at
+          ? new Date(d.generated_at).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})
+          : '—';
+        info = `generated ${genStr} · ${ttlStr} · ${d.model}`;
+      } else {
+        info = `not cached · pending generation`;
+      }
+      return `<div class="telem-sub-row">
+        <span class="telem-led ${ledCls}"></span>
+        <span style="color:#c8cdd6;flex-shrink:0">${d.label}</span>
+        <span>— ${info}</span>
+      </div>`;
+    }).join('');
+    _setSub('tl-digest-sub', rows);
+  } catch (e) {
+    _setLed('tl-digest-led', 'err');
+    _setText('tl-digest-detail', 'Request failed: ' + e.message, 'err-text');
+  }
+}
+
+function _startCountdown() {
+  if (_telemCountdownTimer) clearInterval(_telemCountdownTimer);
+  _telemCountdown = TELEM_INTERVAL;
+  _telemCountdownTimer = setInterval(() => {
+    _telemCountdown--;
+    const m = Math.floor(_telemCountdown / 60);
+    const s = _telemCountdown % 60;
+    document.getElementById('telem-countdown').textContent =
+      'next check in ' + m + ':' + String(s).padStart(2, '0');
+    if (_telemCountdown <= 0) {
+      clearInterval(_telemCountdownTimer);
+      runTelemetry();
+    }
+  }, 1000);
+}
+
+// Run once on load, then hourly
+runTelemetry();
+
+// ── Live AI Status via WebSocket ──────────────────────────────────────────────
+
+const WS_URL = (window.location.protocol === 'https:' ? 'wss' : 'ws') + '://' + window.location.host + '/ws';
+
+const AI_ROWS = {
+  'ai:briefing':  'ais-briefing',
+  'ai:global':    'ais-global',
+  'ai:cyber':     'ais-cyber',
+  'ai:portfolio': 'ais-portfolio',
+};
+
+function _aisSetLed(rowId, state) {
+  const row = document.getElementById(rowId);
+  if (!row) return;
+  row.querySelector('.ai-stat-led').className = 'ai-stat-led ' + state;
+}
+
+function _aisSetDetail(rowId, text) {
+  const row = document.getElementById(rowId);
+  if (!row) return;
+  row.querySelector('.ai-stat-detail').textContent = text;
+}
+
+function _aisPreview(text) {
+  const el = document.getElementById('ais-preview');
+  if (el) el.textContent = text ? '"' + text.slice(0, 120) + (text.length > 120 ? '…' : '') + '"' : '';
+}
+
+function _fmtTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function _handleAiMessage(channel, data) {
+  const rowId = AI_ROWS[channel];
+  if (!rowId) return;
+
+  _aisSetLed(rowId, 'done');
+
+  let detail = 'received';
+  if (data && data.generated_at) detail = 'done · ' + _fmtTime(data.generated_at);
+  if (data && data.model) detail = data.model + ' · ' + detail;
+  _aisSetDetail(rowId, detail);
+
+  // Show a preview snippet from whichever field has text
+  const preview = (data && (data.briefing || data.digest || data.summary || '')) || '';
+  if (preview) _aisPreview(preview);
+}
+
+let _aiWs = null;
+let _aiWsReconnectDelay = 2000;
+
+function _connectAiWs() {
+  const led = document.getElementById('ai-ws-led');
+  const txt = document.getElementById('ai-ws-txt');
+
+  try { _aiWs = new WebSocket(WS_URL); } catch (e) {
+    if (led) led.style.background = '#e74c3c';
+    if (txt) txt.textContent = 'unavailable';
+    return;
+  }
+
+  if (led) { led.style.background = '#f5a623'; led.style.animation = 'pulse .8s ease-in-out infinite'; }
+  if (txt) txt.textContent = 'connecting…';
+
+  _aiWs.onopen = function () {
+    _aiWsReconnectDelay = 2000;
+    if (led) { led.style.background = '#50fa7b'; led.style.boxShadow = '0 0 6px #50fa7b88'; led.style.animation = ''; }
+    if (txt) txt.textContent = 'live';
+  };
+
+  _aiWs.onmessage = function (ev) {
+    try {
+      const msg = JSON.parse(ev.data);
+      if (!msg.channel) return;
+
+      if (msg.channel === 'ai:clear') {
+        // All AI is regenerating — flip every row to generating state
+        Object.values(AI_ROWS).forEach(id => {
+          _aisSetLed(id, 'gen');
+          _aisSetDetail(id, 'regenerating…');
+        });
+        _aisPreview('');
+        return;
+      }
+
+      _handleAiMessage(msg.channel, msg.data);
+    } catch (e) {}
+  };
+
+  _aiWs.onclose = function () {
+    if (led) { led.style.background = '#3a4050'; led.style.animation = ''; }
+    if (txt) txt.textContent = 'reconnecting…';
+    setTimeout(function () {
+      _aiWsReconnectDelay = Math.min(_aiWsReconnectDelay * 1.5, 30000);
+      _connectAiWs();
+    }, _aiWsReconnectDelay);
+  };
+
+  _aiWs.onerror = function () { try { _aiWs.close(); } catch (e) {} };
+}
+
+_connectAiWs();
+</script>
+</body>
+</html>

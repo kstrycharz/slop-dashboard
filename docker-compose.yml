@@ -1,0 +1,205 @@
+services:
+
+  # ── API ────────────────────────────────────────────────────────────────────
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: dashboard-api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file: .env
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - OLLAMA_HOST=http://ollama:11434
+      - OLLAMA_KEEP_ALIVE=${OLLAMA_KEEP_ALIVE:-30m}
+      - FRONTEND_DIR=/frontend
+      - INFISICAL_URL=http://infisical:8080
+    depends_on:
+      redis:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    networks:
+      - internal
+      - web
+      - robinhood_egress
+    volumes:
+      - ./frontend:/frontend:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  # ── Workers ────────────────────────────────────────────────────────────────
+  workers:
+    build:
+      context: ./workers
+      dockerfile: Dockerfile
+    container_name: dashboard-workers
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - OLLAMA_HOST=http://ollama:11434
+    depends_on:
+      redis:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    networks:
+      - internal
+      - robinhood_egress
+      - news_egress
+    volumes:
+      - token_cache:/root/.tokens   # Robinhood token persistence
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,redis;redis.from_url(os.environ['REDIS_URL']).ping()"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  # ── Redis ──────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: dashboard-redis
+    restart: unless-stopped
+    networks:
+      - internal
+    volumes:
+      - redis_data:/data
+    command: redis-server --save 60 1 --maxmemory 256mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Ollama (Local AI — CPU by default) ────────────────────────────────────
+  # For GPU acceleration add: docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
+  # Pin this image to a specific version tag once you have a known-good setup.
+  ollama:
+    image: ollama/ollama:latest
+    container_name: dashboard-ollama
+    restart: unless-stopped
+    networks:
+      - internal
+      - ollama_egress
+    volumes:
+      - ollama_models:/root/.ollama
+      - ./modelfiles:/modelfiles:ro
+    environment:
+      - OLLAMA_NUM_PARALLEL=1
+      - OLLAMA_MAX_LOADED_MODELS=2
+      - OLLAMA_KEEP_ALIVE=${OLLAMA_KEEP_ALIVE:-30m}
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  # ── Ollama model init (runs once on first start) ───────────────────────────
+  ollama-init:
+    image: ollama/ollama:latest
+    container_name: dashboard-ollama-init
+    restart: "no"
+    depends_on:
+      ollama:
+        condition: service_healthy
+    networks:
+      - internal
+      - ollama_egress
+    volumes:
+      - ollama_models:/root/.ollama
+      - ./modelfiles:/modelfiles:ro
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        echo "[init] Pulling phi3:mini..."
+        ollama pull phi3:mini
+
+        echo "[init] Pulling gemma2:2b..."
+        ollama pull gemma2:2b
+
+        echo "[init] Building phi3-briefing custom model..."
+        ollama create phi3-briefing -f /modelfiles/phi3-briefing.Modelfile
+
+        echo "[init] Done."
+        ollama list
+
+  # ── Infisical (Secret Vault) ───────────────────────────────────────────────
+  infisical:
+    image: infisical/infisical:latest-postgres
+    container_name: dashboard-vault
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - ENCRYPTION_KEY=${INFISICAL_ENCRYPTION_KEY}
+      - AUTH_SECRET=${INFISICAL_AUTH_SECRET}
+      - DB_CONNECTION_URI=postgres://infisical:infisical@infisical-db:5432/infisical
+      - REDIS_URL=redis://redis:6379
+      - SITE_URL=http://localhost:8080
+    depends_on:
+      infisical-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - internal
+      - web   # published ports don't route on internal-only networks
+
+  infisical-db:
+    image: postgres:16-alpine
+    container_name: dashboard-vault-db
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=infisical
+      - POSTGRES_PASSWORD=infisical
+      - POSTGRES_DB=infisical
+    networks:
+      - internal
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U infisical"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+# ── Networks ───────────────────────────────────────────────────────────────
+# internal: no outbound internet — Redis, Postgres, and inter-service traffic.
+# web: plain bridge so host-published ports (8000, 8080) can route.
+# *_egress: per-service outbound internet, so each container only reaches
+# what it needs (Robinhood/yfinance, RSS feeds, Ollama model registry).
+networks:
+  internal:
+    driver: bridge
+    internal: true
+
+  web:
+    driver: bridge
+
+  robinhood_egress:
+    driver: bridge
+
+  news_egress:
+    driver: bridge
+
+  ollama_egress:
+    driver: bridge
+
+# ── Volumes ────────────────────────────────────────────────────────────────
+volumes:
+  redis_data:
+  ollama_models:
+  pg_data:
+  token_cache:
