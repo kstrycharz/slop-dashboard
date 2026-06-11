@@ -90,13 +90,13 @@
     return { span, equity_historicals: arr };
   }
 
-  // ---- ESPP (Moog.B) ----
+  // ---- ESPP ----
   function espp() {
     const shares = 42.18, current = 187.65, costBasis = 152.30; // ~15% ESPP discount baseline
     const value = shares * current;
     const cost = shares * costBasis;
     return {
-      ticker: 'MOG.B', name: 'Moog Inc. Class B', shares,
+      ticker: 'ACME', name: 'Acme Industries', shares,
       cost_basis: costBasis, current_price: current,
       current_value: +value.toFixed(2),
       total_return_dollar: +(value - cost).toFixed(2),
@@ -138,7 +138,7 @@
   function weather() {
     return {
       current: {
-        location: 'Orchard Park, NY', temperature_f: 71, feels_like_f: 69,
+        location: 'New York, NY', temperature_f: 71, feels_like_f: 69,
         condition: 'Partly Cloudy', humidity: 58, wind_mph: 9, wind_direction: 'WSW',
         visibility_miles: 10, updated_at: now(),
       },
@@ -158,7 +158,7 @@
   function briefing() {
     // Plain text \u2014 the briefing renderer escapes HTML and highlights
     // tickers/percentages itself (see richText in panels.js).
-    return "Good morning, Kyle. Your portfolio opens up +1.18% premarket, led by PLTR +6.18% on a new $480M Army AI contract and NVDA +3.42% after raising data-center guidance. Watch AMD -2.84% and TSLA -3.21% \u2014 fresh China chip restrictions and soft EV deliveries are weighing on both. The Fed held rates steady and signaled one cut before year-end. Locally, Orchard Park is 71\u00b0F and partly cloudy, with scattered storms moving in Tuesday.";
+    return "Good morning. Your portfolio opens up +1.18% premarket, led by PLTR +6.18% on a new $480M Army AI contract and NVDA +3.42% after raising data-center guidance. Watch AMD -2.84% and TSLA -3.21% \u2014 fresh China chip restrictions and soft EV deliveries are weighing on both. The Fed held rates steady and signaled one cut before year-end. Locally, it's 71\u00b0F and partly cloudy, with scattered storms moving in Tuesday.";
   }
 
   function portfolioAnalysis() {

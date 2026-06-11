@@ -39,9 +39,10 @@ Requires NVIDIA drivers + [nvidia-container-toolkit](https://docs.nvidia.com/dat
 |---|---|---|
 | Portfolio equity & holdings | Robinhood API | Every 60s (prices) / 1h (positions) |
 | Daily / lifetime P&L | Robinhood API | Every 60s |
-| ESPP position (MOG.B) | yfinance | Every 60s |
+| ESPP position (configurable ticker) | yfinance | Every 60s |
 | Global news feed | 10+ RSS feeds | Every 5 min |
 | Cyber / DIB / AI news | Security RSS feeds | Every 5 min |
+| POTUS Truth Social posts (last 24h, with images) | trumpstruth.org RSS mirror | Every 5 min |
 | Weather + 7-day forecast | Open-Meteo (no key needed) | Every 15 min |
 | AI morning briefing | Ollama phi3:mini | On demand / cached |
 | AI portfolio analysis | Ollama phi3:mini | Every 10 min |
@@ -49,16 +50,40 @@ Requires NVIDIA drivers + [nvidia-container-toolkit](https://docs.nvidia.com/dat
 
 ---
 
-## Services
+## Ports & protocols
 
-| Container | Role | Port |
-|---|---|---|
-| `dashboard-api` | FastAPI + WebSocket server | 8000 |
-| `dashboard-workers` | Background data pollers | — |
-| `dashboard-redis` | Cache + pub/sub bus | internal |
-| `dashboard-ollama` | Local LLM inference | internal |
-| `dashboard-vault` | Infisical secret store | 8080 |
-| `dashboard-vault-db` | Postgres for vault | internal |
+### Published on the host
+
+| Port | Protocol | Service | Purpose |
+|---|---|---|---|
+| `8000` | HTTP | `dashboard-api` | Dashboard UI (`/`), mobile (`/mobile`), admin (`/admin`), REST API (`/docs`) |
+| `8000` | WebSocket | `dashboard-api` | Live data push at `/ws` — full state snapshot on connect, then updates |
+| `8000` | SSE (HTTP) | `dashboard-api` | Streaming AI briefing at `/ai/briefing/stream` |
+| `8081` | HTTP | `dashboard-vault` | Infisical secret-vault UI (host 8081 → container 8080) |
+
+### Internal only (Docker network, not reachable from the host)
+
+| Port | Protocol | Service | Purpose |
+|---|---|---|---|
+| `6379` | RESP | `dashboard-redis` | Cache + pub/sub bus between workers and API |
+| `11434` | HTTP | `dashboard-ollama` | Local LLM inference API |
+| `5432` | Postgres | `dashboard-vault-db` | Vault database |
+
+### Outbound (egress from the workers/API containers)
+
+All egress is HTTPS (443): Robinhood API, Yahoo Finance (yfinance), RSS feeds (NPR, Guardian, BBC, Krebs, etc.), Open-Meteo, trumpstruth.org / truthsocial.com (POTUS feed). `scripts/firewall.sh` has an optional egress allowlist.
+
+### Containers
+
+| Container | Role |
+|---|---|
+| `dashboard-api` | FastAPI + WebSocket server, serves frontend |
+| `dashboard-workers` | Background data pollers (one process, threaded) |
+| `dashboard-redis` | Cache + pub/sub bus |
+| `dashboard-ollama` | Local LLM inference |
+| `dashboard-ollama-init` | One-shot model puller/builder |
+| `dashboard-vault` | Infisical secret store |
+| `dashboard-vault-db` | Postgres for vault |
 
 ---
 
@@ -108,10 +133,21 @@ All settings are in `.env`. Key options:
 ROBINHOOD_USERNAME=you@example.com
 ROBINHOOD_PASSWORD=yourpassword
 
+# Display
+DISPLAY_NAME=Operator                # name shown in the dashboard header
+
+# ESPP
+ESPP_TICKER=AAPL                     # your ESPP ticker (yfinance format)
+ESPP_NAME=ESPP Holding               # display name for the ESPP panel
+
 # Weather — set via admin portal or directly here
-WEATHER_LAT=42.7629
-WEATHER_LON=-78.7442
-WEATHER_LOCATION_NAME=Orchard Park, NY
+WEATHER_LAT=40.7128
+WEATHER_LON=-74.0060
+WEATHER_LOCATION_NAME=New York, NY
+
+# POTUS Truth Social tile
+TRUTH_POLL_INTERVAL=300              # seconds between polls
+TRUTH_MAX_AGE_HOURS=24               # only show posts newer than this
 
 # AI models
 OLLAMA_MODEL=phi3:mini               # general model
@@ -177,7 +213,7 @@ Browser ──WS──▶ FastAPI (api) ──▶ Redis pub/sub ◀── Worker
                                     Infisical (secrets)
 ```
 
-Workers poll external sources (Robinhood, RSS, Open-Meteo, yfinance) and publish to Redis channels. The API subscribes and fans out to all connected WebSocket clients. The frontend receives a full state snapshot on connect, then live updates as data changes — the page never needs a refresh.
+Workers poll external sources (Robinhood, RSS, Open-Meteo, yfinance, the Truth Social mirror) and publish to Redis channels. The API subscribes and fans out to all connected WebSocket clients. The frontend receives a full state snapshot on connect, then live updates as data changes — the page never needs a refresh.
 
 Everything that updates a panel flows through one path: **generate → cache in Redis → publish → WebSocket fan-out**. AI digests regenerate a few minutes after fresh news arrives (debounced, with a minimum interval so Ollama isn't hammered), models stay resident in RAM via `OLLAMA_KEEP_ALIVE`, and the browser heartbeats the socket so dropped connections (laptop sleep, phone lock) reconnect automatically.
 

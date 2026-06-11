@@ -147,7 +147,7 @@
     const locEl = $('ai-sum-wx-loc');
     if (!el || !wx || !wx.current) return;
     const c = wx.current;
-    if (locEl) locEl.textContent = c.location || 'Orchard Park, NY';
+    if (locEl) locEl.textContent = c.location || 'New York, NY';
     const forecast = (wx.forecast || []).slice(0, 2);
     let txt = '<span class="wx-val">' + c.temperature_f + '°F</span> · ' + c.condition;
     txt += ' · Humidity ' + c.humidity + '% · Wind ' + c.wind_mph + ' mph ' + (c.wind_direction || '');

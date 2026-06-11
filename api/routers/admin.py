@@ -245,7 +245,7 @@ async def get_config():
         espp_cost      = await vault.get("ESPP_COST_BASIS")
         managed_value  = await vault.get("MANAGED_CURRENT_VALUE")
         managed_cost   = await vault.get("MANAGED_COST_BASIS")
-        display_name   = await vault.get("DISPLAY_NAME") or "Kyle"
+        display_name   = await vault.get("DISPLAY_NAME") or os.getenv("DISPLAY_NAME") or "Operator"
         wx_location    = await vault.get("WEATHER_LOCATION_NAME") or ""
         wx_lat         = await vault.get("WEATHER_LAT") or ""
         wx_lon         = await vault.get("WEATHER_LON") or ""

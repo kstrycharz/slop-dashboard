@@ -111,10 +111,10 @@ Target hardware: low-spec (exact specs TBD — likely LattePanda or similar SBC)
 
 ---
 
-### 5. ESPP/Moog Analyst Agent (Future)
-**Purpose:** Track Moog.B (MOG.B) position from ESPP, analyze discount vs current price, flag optimal sell windows.
+### 5. ESPP Analyst Agent (Future)
+**Purpose:** Track the configured ESPP position (`ESPP_TICKER`), analyze discount vs current price, flag optimal sell windows.
 
-**Status:** Blocked on Empower integration. Moog.B price feeds via yfinance in the meantime.
+**Status:** Future milestone. ESPP price feeds via yfinance in the meantime.
 
 **Model:** `phi3:mini`
 
@@ -122,7 +122,7 @@ Target hardware: low-spec (exact specs TBD — likely LattePanda or similar SBC)
 
 ## Training Plan
 
-> Kyle will work with Claude to fine-tune or prompt-tune models for financial domain tasks.
+> Models can be fine-tuned or prompt-tuned for financial domain tasks.
 
 ### Phase 1 — Prompt Engineering (Now)
 - Craft system prompts for each agent

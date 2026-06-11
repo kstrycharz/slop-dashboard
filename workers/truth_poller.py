@@ -11,7 +11,7 @@ import logging
 import os
 import re
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 import feedparser
 import httpx
@@ -23,6 +23,7 @@ log = logging.getLogger(__name__)
 REDIS_URL     = os.getenv("REDIS_URL", "redis://redis:6379")
 POLL_INTERVAL = int(os.getenv("TRUTH_POLL_INTERVAL", 300))   # 5 minutes
 MAX_POSTS     = int(os.getenv("TRUTH_MAX_POSTS", 20))
+MAX_AGE_HOURS = int(os.getenv("TRUTH_MAX_AGE_HOURS", 24))    # drop posts older than this
 
 ACCOUNT_ID = "107780257626128497"  # @realDonaldTrump
 API_URL    = f"https://truthsocial.com/api/v1/accounts/{ACCOUNT_ID}/statuses"
@@ -138,6 +139,17 @@ def fetch_rss() -> list:
     return posts
 
 
+def is_fresh(post: dict) -> bool:
+    """Return True if post is within MAX_AGE_HOURS old."""
+    try:
+        pub = datetime.fromisoformat(post["published_at"].replace("Z", "+00:00"))
+        if pub.tzinfo is None:
+            pub = pub.replace(tzinfo=timezone.utc)
+        return (datetime.now(timezone.utc) - pub) < timedelta(hours=MAX_AGE_HOURS)
+    except Exception:
+        return True  # keep if date can't be parsed
+
+
 def poll(r: redis.Redis):
     source = "trumpstruth.org"
     try:
@@ -148,6 +160,8 @@ def poll(r: redis.Redis):
     if not posts:
         source = "truthsocial"
         posts = fetch_api()
+
+    posts = [p for p in posts if is_fresh(p)]
 
     if not posts:
         log.warning("No posts fetched — keeping previous cache")

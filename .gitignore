@@ -28,3 +28,7 @@ frontend/screenshots/
 # OS
 .DS_Store
 Thumbs.db
+
+# Personal / local-only (kept out of the repo)
+Deploy.bat
+docs/dev-notes/PMO.md

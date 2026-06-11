@@ -2,7 +2,6 @@
 Tracks ESPP position via yfinance.
 Handles delisted/unavailable tickers gracefully — shows last known price
 with a staleness flag so the dashboard can display a warning.
-Empower integration is a future milestone — see PMO.md.
 """
 import json
 import logging
@@ -18,7 +17,8 @@ log = logging.getLogger(__name__)
 
 REDIS_URL     = os.getenv("REDIS_URL", "redis://redis:6379")
 POLL_INTERVAL = int(os.getenv("ROBINHOOD_PRICE_INTERVAL", 60))
-TICKER        = os.getenv("ESPP_TICKER", "MOG-B")
+TICKER        = os.getenv("ESPP_TICKER", "AAPL")
+NAME          = os.getenv("ESPP_NAME", "ESPP Holding")
 
 
 def _get_position(r: redis.Redis) -> tuple[float, float]:
@@ -66,7 +66,7 @@ def poll(r: redis.Redis):
 
     result = {
         "ticker":               TICKER,
-        "name":                 "Moog Inc. Class B",
+        "name":                 NAME,
         "shares":               shares,
         "cost_basis":           cost_basis,
         "current_price":        round(price, 2),

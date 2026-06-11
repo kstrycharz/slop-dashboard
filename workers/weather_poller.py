@@ -1,5 +1,6 @@
 """
-Fetches weather for Orchard Park, NY from Open-Meteo (free, no API key).
+Fetches weather from Open-Meteo (free, no API key).
+Location comes from env vars or the admin portal (Redis config override).
 """
 import json
 import logging
@@ -15,9 +16,9 @@ log = logging.getLogger(__name__)
 
 REDIS_URL = os.getenv("REDIS_URL", "redis://redis:6379")
 POLL_INTERVAL = int(os.getenv("WEATHER_POLL_INTERVAL", 900))
-LAT = float(os.getenv("WEATHER_LAT", 42.7629))
-LON = float(os.getenv("WEATHER_LON", -78.7442))
-LOCATION = os.getenv("WEATHER_LOCATION_NAME", "Orchard Park, NY")
+LAT = float(os.getenv("WEATHER_LAT", 40.7128))
+LON = float(os.getenv("WEATHER_LON", -74.0060))
+LOCATION = os.getenv("WEATHER_LOCATION_NAME", "New York, NY")
 
 WMO_CONDITIONS = {
     0: "Clear sky", 1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast",

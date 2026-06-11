@@ -266,7 +266,7 @@
     if (!w || !w.current) return;
     const c = w.current;
     const locEl = $('wx-loc-m');
-    if (locEl) locEl.innerHTML = '<span style="color:var(--acc)">◉</span> ' + F.esc(c.location || 'Orchard Park, NY');
+    if (locEl) locEl.innerHTML = '<span style="color:var(--acc)">◉</span> ' + F.esc(c.location || 'New York, NY');
     const tmp = $('wx-temp-m');
     if (tmp) tmp.innerHTML = Math.round(c.temperature_f) + '<span class="deg">°</span>';
     const ico = $('wx-ico-m'); if (ico) ico.textContent = F.wxIcon(c.condition);
