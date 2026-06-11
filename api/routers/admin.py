@@ -203,6 +203,8 @@ class TokenImport(BaseModel):
 class ESPPConfig(BaseModel):
     shares: float
     cost_basis: float
+    ticker: str = ""
+    name: str = ""
 
 class ManagedConfig(BaseModel):
     current_value: float
@@ -243,6 +245,8 @@ async def get_config():
         username       = await vault.get("ROBINHOOD_USERNAME")
         espp_shares    = await vault.get("ESPP_SHARES")
         espp_cost      = await vault.get("ESPP_COST_BASIS")
+        espp_ticker    = await vault.get("ESPP_TICKER") or os.getenv("ESPP_TICKER", "")
+        espp_name      = await vault.get("ESPP_NAME") or os.getenv("ESPP_NAME", "")
         managed_value  = await vault.get("MANAGED_CURRENT_VALUE")
         managed_cost   = await vault.get("MANAGED_COST_BASIS")
         display_name   = await vault.get("DISPLAY_NAME") or os.getenv("DISPLAY_NAME") or "Operator"
@@ -256,6 +260,8 @@ async def get_config():
             "rh_username":      username,
             "espp_shares":      espp_shares,
             "espp_cost":        espp_cost,
+            "espp_ticker":      espp_ticker,
+            "espp_name":        espp_name,
             "managed_value":    managed_value,
             "managed_cost":     managed_cost,
             "display_name":     display_name,
@@ -340,6 +346,10 @@ async def save_espp(config: ESPPConfig):
     try:
         await vault.set("ESPP_SHARES", str(config.shares))
         await vault.set("ESPP_COST_BASIS", str(config.cost_basis))
+        if config.ticker.strip():
+            await vault.set("ESPP_TICKER", config.ticker.strip().upper())
+        if config.name.strip():
+            await vault.set("ESPP_NAME", config.name.strip())
         return {"ok": True}
     except Exception as e:
         raise HTTPException(500, str(e))

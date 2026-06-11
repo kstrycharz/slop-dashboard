@@ -180,7 +180,7 @@ def poll(r: redis.Redis):
     if raw_holdings:
         tickers = [h["ticker"] for h in json.loads(raw_holdings)]
 
-    espp_ticker = os.getenv("ESPP_TICKER", "AAPL")
+    espp_ticker = r.get("vault:ESPP_TICKER") or os.getenv("ESPP_TICKER", "AAPL")
     if espp_ticker not in tickers:
         tickers.append(espp_ticker)
 

@@ -115,7 +115,7 @@ docker compose up -d
 **http://localhost:8000/admin**
 
 - Connect Robinhood (push MFA or paste a bearer token from devtools)
-- Set ESPP share count and cost basis
+- Set your ESPP ticker, display name, share count, and cost basis (stored in the vault)
 - Configure weather location by ZIP code (auto-fills lat/lon)
 - Set your display name
 - Force-regenerate AI summaries

@@ -445,6 +445,16 @@
     <div class="fields">
       <div class="row">
         <div class="field">
+          <label>Ticker</label>
+          <input type="text" id="espp-ticker" placeholder="AAPL" autocomplete="off">
+        </div>
+        <div class="field">
+          <label>Display Name</label>
+          <input type="text" id="espp-name" placeholder="ESPP Holding" autocomplete="off">
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
           <label>Shares</label>
           <input type="number" id="espp-shares" placeholder="0.00" step="0.01">
         </div>
@@ -598,6 +608,8 @@ async function loadCurrentValues() {
     }
     if (data.espp_shares)      document.getElementById('espp-shares').value      = data.espp_shares;
     if (data.espp_cost)        document.getElementById('espp-cost').value        = data.espp_cost;
+    if (data.espp_ticker)      document.getElementById('espp-ticker').value      = data.espp_ticker;
+    if (data.espp_name)        document.getElementById('espp-name').value        = data.espp_name;
     if (data.managed_value)    document.getElementById('managed-value').value    = data.managed_value;
     if (data.managed_cost)     document.getElementById('managed-cost').value     = data.managed_cost;
     if (data.display_name)     document.getElementById('display-name').value     = data.display_name;
@@ -768,6 +780,8 @@ async function saveESPP() {
     await post('/admin/credentials/espp', {
       shares:     parseFloat(document.getElementById('espp-shares').value) || 0,
       cost_basis: parseFloat(document.getElementById('espp-cost').value)   || 0,
+      ticker:     document.getElementById('espp-ticker').value.trim(),
+      name:       document.getElementById('espp-name').value.trim(),
     });
     toast('ESPP details saved to vault');
   } catch (e) {
