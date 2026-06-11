@@ -174,6 +174,14 @@
     };
   }
 
+  // ---- Truth Social posts (matches workers/truth_poller.py shape) ----
+  const TRUTH = [
+    { id: 't1', text: 'Just had a GREAT meeting on Trade. Tremendous progress being made, like never before. Details to follow!', url: '#', published_at: new Date(Date.now() - 22 * 60000).toISOString(), is_retruth: false, has_media: false },
+    { id: 't2', text: 'The Fake News Media will never report it, but our Economy is the STRONGEST it has ever been. Jobs are BOOMING!', url: '#', published_at: new Date(Date.now() - 95 * 60000).toISOString(), is_retruth: false, has_media: false },
+    { id: 't3', text: 'Big announcement coming soon. Stay tuned!!!', url: '#', published_at: new Date(Date.now() - 4 * 3600000).toISOString(), is_retruth: false, has_media: false },
+    { id: 't4', text: '[Image post]', url: '#', published_at: new Date(Date.now() - 6 * 3600000).toISOString(), is_retruth: false, has_media: true },
+  ];
+
   function cyberDigest() {
     return {
       digest: 'Active VPN zero-day exploitation tops today\u2019s priorities \u2014 patch within 72 hours per CISA. CMMC 2.0 Level 2 deadlines now firm for DIB primes. A subcontractor breach exposing CUI warrants supply-chain review.',
@@ -184,6 +192,6 @@
   window.MOCK = {
     holdings, summary, movers, history, espp, weather, briefing,
     portfolioAnalysis, cyberDigest,
-    global: () => GLOBAL.slice(), cyber: () => CYBER.slice(),
+    global: () => GLOBAL.slice(), cyber: () => CYBER.slice(), truth: () => TRUTH.slice(),
   };
 })();

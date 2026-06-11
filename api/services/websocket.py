@@ -27,6 +27,7 @@ PUSH_KEYS: dict[str, str] = {
     "espp:holdings":          "espp:holdings",
     "news:global":            "news:global",
     "news:cyber":             "news:cyber",
+    "truth:posts":            "truth:posts",
     "weather:current":        "weather:current",
     "ai:briefing":            "ai:briefing",
     "ai:cyber":               "ai:cyber",
@@ -82,7 +83,7 @@ async def broadcast(data: dict):
             await ws.send_json(data)
         except Exception:
             dead.add(ws)
-    active_connections -= dead
+    active_connections.difference_update(dead)
 
 
 async def broadcast_global(channel: str, data):

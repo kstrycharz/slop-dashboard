@@ -112,6 +112,8 @@
   .btn:disabled { background: #1e2030; color: #3a4050; cursor: not-allowed; }
   .btn.danger { background: #c0392b; }
   .btn.danger:hover { background: #e74c3c; }
+  .toggle-row { display:flex; align-items:center; gap:10px; cursor:pointer; font-size:12px; color:#c8cdd6; }
+  .toggle-row input[type=checkbox] { width:14px; height:14px; accent-color:#2a6ef5; cursor:pointer; flex-shrink:0; }
 
   .toast {
     position: fixed; bottom: 24px; right: 24px;
@@ -496,6 +498,27 @@
     </div>
   </div>
 
+  <!-- Portfolio Stats Slideshow -->
+  <div class="section">
+    <div class="section-head">
+      <span class="dot" style="background:#2a6ef5"></span>
+      <span class="label">Portfolio Stats Slideshow</span>
+      <span class="sub">Mover panel slides</span>
+    </div>
+    <div class="fields">
+      <div style="display:flex;flex-direction:column;gap:10px;padding:2px 0 6px">
+        <label class="toggle-row"><input type="checkbox" id="ms-top_mover" checked><span>Top Mover <span style="color:#4a5060">— biggest abs% move today</span></span></label>
+        <label class="toggle-row"><input type="checkbox" id="ms-top_winner" checked><span>Top Winner <span style="color:#4a5060">— best % gain today</span></span></label>
+        <label class="toggle-row"><input type="checkbox" id="ms-top_loser_pct" checked><span>Top Loser % <span style="color:#4a5060">— worst % loss today</span></span></label>
+        <label class="toggle-row"><input type="checkbox" id="ms-top_loser_dol"><span>Top Loser $ <span style="color:#4a5060">— biggest $ drop today</span></span></label>
+        <label class="toggle-row"><input type="checkbox" id="ms-most_equity" checked><span>Largest Position <span style="color:#4a5060">— most equity held</span></span></label>
+        <label class="toggle-row"><input type="checkbox" id="ms-most_ret_pct" checked><span>Best % Return <span style="color:#4a5060">— highest all-time % gain</span></span></label>
+        <label class="toggle-row"><input type="checkbox" id="ms-most_ret_dol"><span>Best $ Return <span style="color:#4a5060">— highest all-time $ gain</span></span></label>
+      </div>
+      <button class="btn" id="mover-slides-save" onclick="saveMoverSlides()">Save Slideshow Config</button>
+    </div>
+  </div>
+
   <!-- AI -->
   <div class="section">
     <div class="section-head">
@@ -581,6 +604,12 @@ async function loadCurrentValues() {
     if (data.weather_location) document.getElementById('weather-location').value = data.weather_location;
     if (data.weather_lat)      document.getElementById('weather-lat').value      = data.weather_lat;
     if (data.weather_lon)      document.getElementById('weather-lon').value      = data.weather_lon;
+    if (data.mover_slides) {
+      Object.entries(data.mover_slides).forEach(([k, v]) => {
+        const el = document.getElementById('ms-' + k);
+        if (el) el.checked = v;
+      });
+    }
   } catch (e) {}
 }
 
@@ -629,6 +658,22 @@ async function saveUserConfig() {
     toast('Error: ' + e.message, false);
   } finally {
     btn.disabled = false; btn.textContent = 'Save Display & Location';
+  }
+}
+
+async function saveMoverSlides() {
+  const btn = document.getElementById('mover-slides-save');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  const keys = ['top_mover','top_winner','top_loser_pct','top_loser_dol','most_equity','most_ret_pct','most_ret_dol'];
+  const payload = {};
+  keys.forEach(k => { payload[k] = document.getElementById('ms-' + k).checked; });
+  try {
+    await post('/admin/config/mover-slides', payload);
+    toast('Slideshow config saved — takes effect immediately on dashboard');
+  } catch (e) {
+    toast('Error: ' + e.message, false);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Save Slideshow Config';
   }
 }
 

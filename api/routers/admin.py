@@ -214,6 +214,20 @@ class UserConfig(BaseModel):
     weather_lat: str = ""
     weather_lon: str = ""
 
+class MoverSlidesConfig(BaseModel):
+    top_mover:     bool = True
+    top_winner:    bool = True
+    top_loser_pct: bool = True
+    top_loser_dol: bool = False
+    most_equity:   bool = True
+    most_ret_pct:  bool = True
+    most_ret_dol:  bool = False
+
+_MOVER_DEFAULTS = {
+    "top_mover": True, "top_winner": True, "top_loser_pct": True,
+    "top_loser_dol": False, "most_equity": True, "most_ret_pct": True, "most_ret_dol": False,
+}
+
 
 # ── Vault status ───────────────────────────────────────────────────────────────
 
@@ -225,6 +239,7 @@ async def vault_status():
 @router.get("/config")
 async def get_config():
     try:
+        import json as _json
         username       = await vault.get("ROBINHOOD_USERNAME")
         espp_shares    = await vault.get("ESPP_SHARES")
         espp_cost      = await vault.get("ESPP_COST_BASIS")
@@ -234,6 +249,9 @@ async def get_config():
         wx_location    = await vault.get("WEATHER_LOCATION_NAME") or ""
         wx_lat         = await vault.get("WEATHER_LAT") or ""
         wx_lon         = await vault.get("WEATHER_LON") or ""
+        r = await cache.get_redis()
+        mover_raw      = await r.get("config:mover_slides")
+        mover_slides   = _json.loads(mover_raw) if mover_raw else _MOVER_DEFAULTS
         return {
             "rh_username":      username,
             "espp_shares":      espp_shares,
@@ -244,9 +262,18 @@ async def get_config():
             "weather_location": wx_location,
             "weather_lat":      wx_lat,
             "weather_lon":      wx_lon,
+            "mover_slides":     mover_slides,
         }
     except Exception:
         return {}
+
+
+@router.post("/config/mover-slides")
+async def save_mover_slides(config: MoverSlidesConfig):
+    import json as _json
+    r = await cache.get_redis()
+    await r.set("config:mover_slides", _json.dumps(config.model_dump()))
+    return {"ok": True}
 
 
 # ── Robinhood login flow ───────────────────────────────────────────────────────

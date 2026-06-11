@@ -147,6 +147,7 @@
     setState('espp:holdings',      MOCK.espp());
     setState('news:global',        MOCK.global());
     setState('news:cyber',         MOCK.cyber());
+    setState('truth:posts',        MOCK.truth());
     setState('weather:current',    MOCK.weather());
     setState('ai:briefing',        { briefing: MOCK.briefing() });
     setState('ai:portfolio',       MOCK.portfolioAnalysis());

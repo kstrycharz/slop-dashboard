@@ -207,21 +207,119 @@
     $('pf-spark-hi').textContent = F.compact(pts[pts.length - 1]);
   };
 
-  /* ---------------- MOVER HERO ---------------- */
-  P.mover = function () {
-    const m = API.get('portfolio:movers');
-    if (!m || !m.length) return;
-    const top = m[0];
-    const dir = top.percent_change >= 0 ? 'up' : 'down';
-    const el = $('mover-hero');
+  /* ---------------- MOVER SLIDESHOW ---------------- */
+  var _moverCfg = {
+    top_mover: true, top_winner: true, top_loser_pct: true,
+    top_loser_dol: false, most_equity: true, most_ret_pct: true, most_ret_dol: false,
+  };
+  var _moverIdx    = 0;
+  var _moverTimer  = null;
+  var _moverActive = [];
+
+  var _MOVER_DEFS = [
+    {
+      key: 'top_mover', badge: 'Top Mover \u00b7 Today',
+      pick: function (hs) { return hs.reduce(function (a, b) { return Math.abs(b.percent_change_today) > Math.abs(a.percent_change_today) ? b : a; }); },
+      main: function (h) { return F.pct(h.percent_change_today); },
+      sub:  function (h) { return F.usdSigned(h.dollar_change_today); },
+      dir:  function (h) { return h.percent_change_today >= 0 ? 'up' : 'down'; },
+    },
+    {
+      key: 'top_winner', badge: 'Top Winner \u00b7 Today',
+      pick: function (hs) { var pos = hs.filter(function (h) { return h.percent_change_today > 0; }); return pos.length ? pos.reduce(function (a, b) { return b.percent_change_today > a.percent_change_today ? b : a; }) : null; },
+      main: function (h) { return F.pct(h.percent_change_today); },
+      sub:  function (h) { return F.usdSigned(h.dollar_change_today); },
+      dir:  function ()  { return 'up'; },
+    },
+    {
+      key: 'top_loser_pct', badge: 'Top Loser \u00b7 Today',
+      pick: function (hs) { var neg = hs.filter(function (h) { return h.percent_change_today < 0; }); return neg.length ? neg.reduce(function (a, b) { return b.percent_change_today < a.percent_change_today ? b : a; }) : null; },
+      main: function (h) { return F.pct(h.percent_change_today); },
+      sub:  function (h) { return F.usdSigned(h.dollar_change_today); },
+      dir:  function ()  { return 'down'; },
+    },
+    {
+      key: 'top_loser_dol', badge: 'Biggest Drop \u00b7 Today',
+      pick: function (hs) { var neg = hs.filter(function (h) { return h.dollar_change_today < 0; }); return neg.length ? neg.reduce(function (a, b) { return b.dollar_change_today < a.dollar_change_today ? b : a; }) : null; },
+      main: function (h) { return F.usdSigned(h.dollar_change_today, 0); },
+      sub:  function (h) { return F.pct(h.percent_change_today); },
+      dir:  function ()  { return 'down'; },
+    },
+    {
+      key: 'most_equity', badge: 'Largest Position',
+      pick: function (hs) { return hs.reduce(function (a, b) { return (b.equity || 0) > (a.equity || 0) ? b : a; }); },
+      main: function (h) { return F.usd(h.equity, 0); },
+      sub:  function (h) { return F.pct(h.percent_change_today) + ' today'; },
+      dir:  function (h) { return h.percent_change_today >= 0 ? 'up' : 'down'; },
+    },
+    {
+      key: 'most_ret_pct', badge: 'Best % Return',
+      pick: function (hs) { return hs.reduce(function (a, b) { return (b.total_return_percent || 0) > (a.total_return_percent || 0) ? b : a; }); },
+      main: function (h) { return F.pct(h.total_return_percent); },
+      sub:  function (h) { return F.usdSigned(h.total_return_dollar, 0) + ' total'; },
+      dir:  function (h) { return (h.total_return_percent || 0) >= 0 ? 'up' : 'down'; },
+    },
+    {
+      key: 'most_ret_dol', badge: 'Best $ Return',
+      pick: function (hs) { return hs.reduce(function (a, b) { return (b.total_return_dollar || 0) > (a.total_return_dollar || 0) ? b : a; }); },
+      main: function (h) { return F.usdSigned(h.total_return_dollar, 0); },
+      sub:  function (h) { return F.pct(h.total_return_percent) + ' total'; },
+      dir:  function (h) { return (h.total_return_dollar || 0) >= 0 ? 'up' : 'down'; },
+    },
+  ];
+
+  function _renderMoverAt(idx) {
+    var def = _moverActive[idx];
+    if (!def) return;
+    var hs = API.get('portfolio:holdings');
+    if (!hs || !hs.length) return;
+    var h = def.pick(hs);
+    if (!h) return;
+    var dir = def.dir(h);
+    var el = $('mover-hero');
     el.className = 'mover-hero ' + dir;
     el.innerHTML =
       '<div class="arrow">' + (dir === 'up' ? '\u25B2' : '\u25BC') + '</div>' +
-      '<div><div class="mtick">' + F.esc(top.ticker) + '</div>' +
-      '<div class="mname">' + F.esc(top.name) + '</div></div>' +
-      '<div class="mpct"><div class="badge">Top Mover \u00b7 Today</div>' +
-      '<div class="p">' + F.pct(top.percent_change) + '</div>' +
-      '<div class="d">' + F.usdSigned(top.dollar_change) + '</div></div>';
+      '<div><div class="mtick">' + F.esc(h.ticker) + '</div>' +
+      '<div class="mname">' + F.esc(h.name) + '</div></div>' +
+      '<div class="mpct"><div class="badge">' + def.badge + '</div>' +
+      '<div class="p">' + def.main(h) + '</div>' +
+      '<div class="d">' + def.sub(h) + '</div></div>';
+    var pips = $('mover-pips');
+    if (pips && _moverActive.length > 1) {
+      pips.innerHTML = _moverActive.map(function (_, i) {
+        return '<span class="mpip' + (i === idx ? ' active' : '') + '"></span>';
+      }).join('');
+    } else if (pips) {
+      pips.innerHTML = '';
+    }
+  }
+
+  P.setMoverSlides = function (cfg) {
+    if (cfg) _moverCfg = cfg;
+    P.mover();
+  };
+
+  P.mover = function () {
+    var hs = API.get('portfolio:holdings');
+    if (!hs || !hs.length) return;
+    var newActive = _MOVER_DEFS.filter(function (d) {
+      return _moverCfg[d.key] && d.pick(hs);
+    });
+    if (!newActive.length) return;
+    var countChanged = newActive.length !== _moverActive.length;
+    _moverActive = newActive;
+    if (_moverIdx >= _moverActive.length) _moverIdx = 0;
+    _renderMoverAt(_moverIdx);
+    // Only (re)start the timer when slide count changes or no timer is running yet —
+    // prevents the mock 3.2s tick from resetting the timer before it can fire.
+    if (countChanged || !_moverTimer) {
+      if (_moverTimer) clearInterval(_moverTimer);
+      _moverTimer = _moverActive.length > 1 ? setInterval(function () {
+        _moverIdx = (_moverIdx + 1) % _moverActive.length;
+        _renderMoverAt(_moverIdx);
+      }, 5000) : null;
+    }
   };
 
   /* ---------------- HOLDINGS LIST ---------------- */
@@ -316,6 +414,22 @@
     const html = arts.map(artHTML).join('');
     $('cyber-track').innerHTML = html + html;
     window.AutoScroll && window.AutoScroll.refresh('cyber');
+  };
+
+  /* ---------------- POTUS / TRUTH SOCIAL ---------------- */
+  P.truth = function () {
+    const posts = API.get('truth:posts');
+    const track = $('truth-track');
+    if (!posts || !posts.length || !track) return;
+    const postHTML = (p) =>
+      '<div class="nart">' +
+      '<div class="top"><span class="src">' + (p.is_retruth ? 'ReTruth' : 'Truth') + '</span>' +
+      '<span class="time">' + F.ago(p.published_at) + '</span></div>' +
+      '<div class="truth-txt">' + F.esc(p.text) + '</div>' +
+      '</div>';
+    const html = posts.map(postHTML).join('');
+    track.innerHTML = html + html;
+    window.AutoScroll && window.AutoScroll.refresh('truth');
   };
 
   /* ---------------- WEATHER ---------------- */

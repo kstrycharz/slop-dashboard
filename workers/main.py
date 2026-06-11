@@ -9,6 +9,7 @@ from robinhood_poller import run as rh_main
 from news_poller import poll as news_poll
 from weather_poller import poll as weather_poll
 from espp_poller import poll as espp_poll
+from truth_poller import poll as truth_poll
 
 import redis
 import os
@@ -20,6 +21,7 @@ REDIS_URL = os.getenv("REDIS_URL", "redis://redis:6379")
 NEWS_INTERVAL = int(os.getenv("NEWS_POLL_INTERVAL", 300))
 WEATHER_INTERVAL = int(os.getenv("WEATHER_POLL_INTERVAL", 900))
 ESPP_INTERVAL = int(os.getenv("ROBINHOOD_POLL_INTERVAL", 60))
+TRUTH_INTERVAL = int(os.getenv("TRUTH_POLL_INTERVAL", 300))
 
 
 def run_loop(fn, interval: int, name: str, r=None):
@@ -42,6 +44,7 @@ def main():
         threading.Thread(target=run_loop, args=(news_poll, NEWS_INTERVAL, "news", r), daemon=True),
         threading.Thread(target=run_loop, args=(weather_poll, WEATHER_INTERVAL, "weather", r), daemon=True),
         threading.Thread(target=run_loop, args=(espp_poll, ESPP_INTERVAL, "espp", r), daemon=True),
+        threading.Thread(target=run_loop, args=(truth_poll, TRUTH_INTERVAL, "truth", r), daemon=True),
     ]
 
     for t in threads:

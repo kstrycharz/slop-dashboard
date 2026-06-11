@@ -165,6 +165,7 @@
     'news:global':        () => { Panels.global(); },
     'ai:global':          () => { prog('global-progress', false); Panels.aiSummaryGlobal(); },
     'news:cyber':         () => { Panels.cyber(); },
+    'truth:posts':        () => { Panels.truth(); },
     'ai:cyber':           () => { prog('cyber-progress', false); Panels.cyber(); Panels.aiSummaryCyber(); },
     'weather:current':    () => { Panels.weather(); Panels.aiSummaryWeather(); },
     'ai:portfolio':       () => Panels.aiPortfolio(),
@@ -207,11 +208,12 @@
   AutoScroll.initVertical('holdings', '#holdings-scroll', '#holdings-track', 16);
   AutoScroll.initVertical('global',   '#global-scroll',   '#global-track',   20);
   AutoScroll.initVertical('cyber',    '#cyber-scroll',    '#cyber-track',    16);
+  AutoScroll.initVertical('truth',    '#truth-scroll',    '#truth-track',    16);
   AutoScroll.initTicker('#ticker-viewport', '#ticker-track', 60);
 
   // recompute scroll metrics after fonts/layout settle
   function recompute() {
-    ['holdings', 'global', 'cyber'].forEach(n => AutoScroll.refresh(n));
+    ['holdings', 'global', 'cyber', 'truth'].forEach(n => AutoScroll.refresh(n));
     AutoScroll.refreshTicker();
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setTimeout(recompute, 50));
@@ -264,7 +266,7 @@
     }
   }, 4000);
 
-  /* ---------- Load user config (display name, location) ---------- */
+  /* ---------- Load user config (display name, location, mover slides) ---------- */
   fetch((window.DASH_CONFIG && window.DASH_CONFIG.httpBase) || window.location.origin + '/admin/config')
     .then(function (r) { return r.json(); })
     .then(function (cfg) {
@@ -272,6 +274,7 @@
       if (nameEl && cfg.display_name) nameEl.textContent = cfg.display_name;
       var locEl = document.getElementById('header-location');
       if (locEl && cfg.weather_location) locEl.textContent = cfg.weather_location;
+      if (cfg.mover_slides) Panels.setMoverSlides(cfg.mover_slides);
     })
     .catch(function () {});
 

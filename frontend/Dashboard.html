@@ -17,7 +17,7 @@
           <div class="brand-mark"><span class="ring"></span></div>
           <div>
             <div class="brand-title">Intelligence</div>
-            <div class="brand-sub">Personal Command Â· <span id="brand-name">Kyle</span></div>
+            <div class="brand-sub">Personal Command · <span id="brand-name">Kyle</span></div>
           </div>
         </div>
 
@@ -36,7 +36,7 @@
           <span class="val"><span id="conn" class="conn"><span class="led"></span> Connectingâ€¦</span></span>
         </div>
         <div class="hstat" style="border-left:1px solid var(--border)">
-          <span class="label"><span id="header-location">Orchard Park, NY</span> Â· ET</span>
+          <span class="label"><span id="header-location">Orchard Park, NY</span> · ET</span>
           <span class="val mono" id="clock">â€”</span>
         </div>
       </header>
@@ -48,7 +48,7 @@
           <div class="ai-card-hd">
             <span class="ai-dot ai-dot--acc"></span>
             <span class="ai-card-label">Briefing</span>
-            <span class="ai-card-sub" id="briefing-meta">phi3-briefing Â· â€”</span>
+            <span class="ai-card-sub" id="briefing-meta">phi3-briefing · â€”</span>
           </div>
           <div class="ai-card-body" id="briefing-text">Generatingâ€¦</div>
         </div>
@@ -97,7 +97,10 @@
                 <div class="axis"><span id="pf-spark-lo">â€”</span><span>5-DAY ACCOUNT VALUE</span><span id="pf-spark-hi">â€”</span></div>
               </div>
 
-              <div class="mover-hero up" id="mover-hero"></div>
+              <div class="mover-wrap">
+                <div class="mover-hero up" id="mover-hero"></div>
+                <div class="mover-pips" id="mover-pips"></div>
+              </div>
 
               <div class="holdings">
                 <div class="holdings-head">
@@ -113,7 +116,7 @@
 
         <!-- ---- COL 2: GLOBAL NEWS ---- -->
         <div class="col">
-          <!-- AI Carousel: Global Â· Cyber Â· Portfolio â€” rotates every 7s -->
+          <!-- AI Carousel: Global · Cyber · Portfolio â€” rotates every 7s -->
           <div class="ai-card" id="ai-carousel-card" style="flex:1">
             <div class="ai-card-hd">
               <span class="ai-dot" id="ai-carousel-dot"></span>
@@ -133,7 +136,7 @@
               <span class="tick"></span>
               <span class="tag">Global Feed</span>
               <span class="spacer"></span>
-              <span class="hint">Geopolitics Â· Markets</span>
+              <span class="hint">Geopolitics · Markets</span>
             </div>
             <div class="panel-body">
               <div class="news-scroll" id="global-scroll">
@@ -143,12 +146,25 @@
           </div>
         </div>
 
-        <!-- ---- COL 3: CYBER / DIB / AI ---- -->
+        <!-- ---- COL 3: POTUS + CYBER / DIB / AI ---- -->
         <div class="col">
           <div class="panel" style="flex:1">
             <div class="panel-h">
+              <span class="tick potus"></span>
+              <span class="tag">POTUS · Truth Social</span>
+              <span class="spacer"></span>
+              <span class="hint">@realDonaldTrump</span>
+            </div>
+            <div class="panel-body">
+              <div class="news-scroll" id="truth-scroll">
+                <div class="news-track" id="truth-track"></div>
+              </div>
+            </div>
+          </div>
+          <div class="panel" style="flex:2">
+            <div class="panel-h">
               <span class="tick cyber"></span>
-              <span class="tag">Cyber Â· DIB Â· AI</span>
+              <span class="tag">Cyber · DIB · AI</span>
               <span class="spacer"></span>
               <span class="hint">AI-Prioritized</span>
             </div>
@@ -190,7 +206,7 @@
           <div class="panel">
             <div class="panel-h">
               <span class="tick gain"></span>
-              <span class="tag">ESPP Â· Moog</span>
+              <span class="tag">ESPP · Moog</span>
               <span class="spacer"></span>
               <span class="hint">yfinance</span>
             </div>
@@ -221,12 +237,12 @@
     window.location.replace('/mobile');
   }
 </script>
-<script src="js/mock-data.js?v=24"></script>
-<script src="js/format.js?v=24"></script>
-<script src="js/api.js?v=24"></script>
-<script src="js/autoscroll.js?v=24"></script>
-<script src="js/panels.js?v=24"></script>
-<script src="js/main.js?v=24"></script>
+<script src="js/mock-data.js?v=25"></script>
+<script src="js/format.js?v=25"></script>
+<script src="js/api.js?v=25"></script>
+<script src="js/autoscroll.js?v=25"></script>
+<script src="js/panels.js?v=25"></script>
+<script src="js/main.js?v=25"></script>
 </body>
 </html>
 
