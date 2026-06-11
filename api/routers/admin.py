@@ -201,8 +201,10 @@ class TokenImport(BaseModel):
     token: str
 
 class ESPPConfig(BaseModel):
-    shares: float
-    cost_basis: float
+    # All fields optional — omitted fields are left untouched in the vault,
+    # so partial API updates can't silently zero out existing values.
+    shares: float | None = None
+    cost_basis: float | None = None
     ticker: str = ""
     name: str = ""
 
@@ -344,8 +346,10 @@ async def login_status():
 @router.post("/credentials/espp")
 async def save_espp(config: ESPPConfig):
     try:
-        await vault.set("ESPP_SHARES", str(config.shares))
-        await vault.set("ESPP_COST_BASIS", str(config.cost_basis))
+        if config.shares is not None:
+            await vault.set("ESPP_SHARES", str(config.shares))
+        if config.cost_basis is not None:
+            await vault.set("ESPP_COST_BASIS", str(config.cost_basis))
         if config.ticker.strip():
             await vault.set("ESPP_TICKER", config.ticker.strip().upper())
         if config.name.strip():
