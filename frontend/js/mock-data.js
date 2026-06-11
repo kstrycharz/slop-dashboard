@@ -179,7 +179,8 @@
     { id: 't1', text: 'Just had a GREAT meeting on Trade. Tremendous progress being made, like never before. Details to follow!', url: '#', published_at: new Date(Date.now() - 22 * 60000).toISOString(), is_retruth: false, has_media: false },
     { id: 't2', text: 'The Fake News Media will never report it, but our Economy is the STRONGEST it has ever been. Jobs are BOOMING!', url: '#', published_at: new Date(Date.now() - 95 * 60000).toISOString(), is_retruth: false, has_media: false },
     { id: 't3', text: 'Big announcement coming soon. Stay tuned!!!', url: '#', published_at: new Date(Date.now() - 4 * 3600000).toISOString(), is_retruth: false, has_media: false },
-    { id: 't4', text: '[Image post]', url: '#', published_at: new Date(Date.now() - 6 * 3600000).toISOString(), is_retruth: false, has_media: true },
+    { id: 't4', text: '', url: '#', published_at: new Date(Date.now() - 6 * 3600000).toISOString(), is_retruth: false, has_media: true,
+      images: ['data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#1d2735"/><text x="160" y="95" fill="#5a6b85" font-family="monospace" font-size="14" text-anchor="middle">MOCK IMAGE</text></svg>')] },
   ];
 
   function cyberDigest() {

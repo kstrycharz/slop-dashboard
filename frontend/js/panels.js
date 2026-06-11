@@ -421,12 +421,16 @@
     const posts = API.get('truth:posts');
     const track = $('truth-track');
     if (!posts || !posts.length || !track) return;
-    const postHTML = (p) =>
-      '<div class="nart">' +
-      '<div class="top"><span class="src">' + (p.is_retruth ? 'ReTruth' : 'Truth') + '</span>' +
-      '<span class="time">' + F.ago(p.published_at) + '</span></div>' +
-      '<div class="truth-txt">' + F.esc(p.text) + '</div>' +
-      '</div>';
+    const postHTML = (p) => {
+      const imgs = (p.images || []).slice(0, 2).map(u =>
+        '<img src="' + F.esc(u) + '" loading="lazy" alt="" onerror="this.style.display=\'none\'">').join('');
+      return '<div class="nart">' +
+        '<div class="top"><span class="src">' + (p.is_retruth ? 'ReTruth' : 'Truth') + '</span>' +
+        '<span class="time">' + F.ago(p.published_at) + '</span></div>' +
+        (p.text ? '<div class="truth-txt">' + F.esc(p.text) + '</div>' : '') +
+        (imgs ? '<div class="truth-imgs">' + imgs + '</div>' : '') +
+        '</div>';
+    };
     const html = posts.map(postHTML).join('');
     track.innerHTML = html + html;
     window.AutoScroll && window.AutoScroll.refresh('truth');

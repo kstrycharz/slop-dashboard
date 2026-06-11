@@ -32,11 +32,34 @@ UA         = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
 
 TAG_RE = re.compile(r"<[^>]+>")
 
+# Post id -> media list, kept across polls so each media post's status page
+# is only scraped once. Bounded since the worker runs for weeks.
+_media_cache: dict = {}
+
 
 def strip_html(s: str) -> str:
     # Paragraph breaks become double spaces so multi-paragraph posts stay readable
     s = re.sub(r"</p>\s*<p>", "  ", s or "")
     return html.unescape(TAG_RE.sub("", s)).strip()
+
+
+def fetch_media(status_url: str) -> list:
+    """Scrape a trumpstruth.org status page for attachment URLs.
+    Returns [{"type": "image"|"video", "url": ...}]. Images live on the
+    mirror's archive (linodeobjects), videos on Truth Social's CDN."""
+    try:
+        resp = httpx.get(status_url, headers={"User-Agent": UA}, timeout=15)
+        resp.raise_for_status()
+        m = re.search(r"status__attachments(.*?)status__footer", resp.text, re.S)
+        if not m:
+            return []
+        block = m.group(1)
+        media = [{"type": "video", "url": u} for u in re.findall(r'<video[^>]+src="([^"]+)"', block)]
+        media += [{"type": "image", "url": u} for u in re.findall(r'<img[^>]+src="([^"]+)"', block)]
+        return media
+    except Exception as e:
+        log.warning(f"media fetch failed for {status_url}: {e}")
+        return []
 
 
 def fetch_api() -> list:
@@ -54,9 +77,11 @@ def fetch_api() -> list:
         if not text and reblog:
             text = strip_html(reblog.get("content", ""))
         media = s.get("media_attachments") or reblog.get("media_attachments") or []
-        if not text and media:
+        images = [a.get("preview_url") or a.get("url") for a in media
+                  if a.get("type") == "image" and (a.get("preview_url") or a.get("url"))]
+        if not text and media and not images:
             text = f"[{(media[0].get('type') or 'media').capitalize()} post]"
-        if not text:
+        if not text and not images:
             continue
         posts.append({
             "id":           s["id"],
@@ -65,6 +90,7 @@ def fetch_api() -> list:
             "published_at": s.get("created_at"),
             "is_retruth":   bool(s.get("reblog")),
             "has_media":    bool(media),
+            "images":       images[:4],
         })
     # Pinned posts come first regardless of age — keep the feed chronological
     posts.sort(key=lambda p: p["published_at"] or "", reverse=True)
@@ -79,21 +105,35 @@ def fetch_rss() -> list:
         link = e.get("link", "")
         if not text or not link:
             continue
+        post_id = link.rstrip("/").split("/")[-1]
         is_retruth = text.startswith("RT @")
         has_media = False
+        images = []
         if text.startswith("[No Title]"):  # mirror's placeholder for media-only posts
-            text = "[Media post]"
             has_media = True
+            if post_id not in _media_cache:
+                if len(_media_cache) > 200:
+                    _media_cache.clear()
+                _media_cache[post_id] = fetch_media(link)
+            media = _media_cache[post_id]
+            images = [m["url"] for m in media if m["type"] == "image"][:4]
+            if images:
+                text = ""
+            elif any(m["type"] == "video" for m in media):
+                text = "[Video post]"
+            else:
+                text = "[Media post]"
         published = e.get("published_parsed")
         ts = (datetime(*published[:6], tzinfo=timezone.utc).isoformat()
               if published else datetime.now(timezone.utc).isoformat())
         posts.append({
-            "id":           link.rstrip("/").split("/")[-1],
+            "id":           post_id,
             "text":         text[:600],
             "url":          link,
             "published_at": ts,
             "is_retruth":   is_retruth,
             "has_media":    has_media,
+            "images":       images,
         })
     return posts
 
