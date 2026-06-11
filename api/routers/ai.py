@@ -62,7 +62,11 @@ async def briefing_stream():
             return
 
         gen_at = datetime.now(timezone.utc).isoformat()
-        result = {"briefing": full_text, "model": ollama.OLLAMA_BRIEFING_MODEL, "generated_at": gen_at}
+        clean_text = ollama.sanitize_briefing(full_text)
+        if clean_text != full_text:
+            # leaked meta-notes were streamed live — replace the client's text
+            yield f"data: {json.dumps({'token': clean_text, 'cached': True})}\n\n"
+        result = {"briefing": clean_text, "model": ollama.OLLAMA_BRIEFING_MODEL, "generated_at": gen_at}
         await cache.set("ai:briefing", result, ttl_key="ai_briefing")
         # Publish through Redis — every API process pushes to its WS clients
         await cache.publish("ai:briefing", result)

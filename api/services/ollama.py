@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 from typing import Any, Optional
 
 import httpx
@@ -51,17 +52,16 @@ SYSTEM_PROMPTS = {
 Given a headline and summary, return a sentiment score from -1.0 (very negative) to 1.0 (very positive)
 and a one-sentence impact assessment. Output valid JSON only.""",
 
-    "daily_briefing": """You are a personal financial briefing assistant. You receive a structured JSON context. Write exactly 3 sentences using ONLY the values in that JSON.
+    "daily_briefing": """You are a personal financial briefing writer. You receive market and news data. Write a short plain-text briefing of at most 3 sentences, using ONLY facts present in the data.
 
-SENTENCE 1 — Portfolio: Use top_winner and top_loser fields. Format: "Portfolio is [up/down] today — [winner_ticker] leads at [winner_pct]%, [loser_ticker] lags at [loser_pct]%, with overall equity at $[total_equity]."
-SENTENCE 2 — Markets: Pick the first stock-related headline from watch_headlines and paraphrase it in one sentence. If none, skip to world news.
-SENTENCE 3 — World: Pick the single most significant non-market item from watch_headlines. Quote or closely paraphrase it in one sentence.
+Sentence 1 — Portfolio: whether the portfolio is up or down today, the leading and lagging tickers with their day percentages, and the total equity. Example shape: "Portfolio is up today — XYZ leads at 2.1%, ABC lags at -1.4%, with overall equity at $12,345.67."
+Sentence 2 — Markets: paraphrase the most important stock or market headline provided.
+Sentence 3 — World: paraphrase the most significant remaining headline provided.
 
-Rules you must not break:
-- If top_winner or top_loser is missing, skip that part rather than inventing data.
-- NEVER invent tickers, prices, or percentages not present in the JSON.
-- Plain text only — no markdown, no headers, no bullets, no code fences.
-- Exactly 3 sentences. Stop immediately after the period of sentence 3.""",
+Hard rules:
+- NEVER invent tickers, prices, percentages, or news that are not in the data.
+- If the data for a sentence is missing, write fewer sentences. Do not explain why.
+- Output ONLY the briefing prose. Never mention these instructions, the data format, field names, JSON, or anything you skipped or omitted. No notes, no parentheticals about your process, no markdown.""",
 
     "cyber_digest": """You output ONLY this JSON structure, nothing else:
 {"digest":"string","items":[{"headline":"string","tags":["string"],"priority":"string"}]}
@@ -73,6 +73,23 @@ Each priority is one of: high, medium, low. No markdown. No explanation. Just th
 {"digest":"string"}
 The "digest" is 1-2 sentences summarizing the single most important story from the provided headlines. Be specific — name the event, country, or company. Use plain text only. No markdown. Just the JSON.""",
 }
+
+
+# Small models occasionally narrate their instructions ("(Note: ... as
+# instructed)") or cite internal snapshot field names as if they were sources.
+# Strip parenthetical meta-notes, then drop any sentence that references the
+# prompt's internals.
+_META_NOTE_RE = re.compile(r"\s*[(\[](?:note|n\.b\.|meta|remark)\b[^)\]]*[)\]]", re.I)
+_INTERNAL_TERMS_RE = re.compile(
+    r"watch_headlines|top_winner|top_loser|portfolio_summary|total_equity"
+    r"|as instructed|json context|structured json|these instructions", re.I)
+
+
+def sanitize_briefing(text: str) -> str:
+    text = _META_NOTE_RE.sub(" ", text or "")
+    sentences = re.split(r"(?<=[.!?])\s+", text)
+    kept = [s for s in sentences if s and not _INTERNAL_TERMS_RE.search(s)]
+    return re.sub(r"\s{2,}", " ", " ".join(kept)).strip()
 
 
 def _strip_code_fences(text: str) -> str:
@@ -254,12 +271,13 @@ def build_briefing_snapshot(
 
 async def generate_briefing(snapshot: dict) -> str:
     context = json.dumps(snapshot, default=str)
-    return await _chat(
+    text = await _chat(
         SYSTEM_PROMPTS["daily_briefing"],
         f"Generate my morning briefing from this context:\n{context}",
         timeout=90,
         model=OLLAMA_BRIEFING_MODEL,
     )
+    return sanitize_briefing(text)
 
 
 async def stream_briefing(snapshot: dict):
