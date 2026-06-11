@@ -230,7 +230,8 @@ scripts/      setup.sh, firewall.sh, rh-login.py
 docs/         Development notes
 ```
 
-See `AGENTS.md` for AI agent details and prompt strategies.
+- **`AGENTS.md`** — onboarding guide for AI coding agents (and humans): architecture, data-flow contract, how to add a tile, conventions and gotchas. Point your agent at it before making changes.
+- **`docs/ai-models.md`** — the local Ollama AI layer: models, prompts, and training plans.
 
 ---
 
