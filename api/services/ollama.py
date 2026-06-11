@@ -59,6 +59,7 @@ Sentence 2 — Markets: paraphrase the most important stock or market headline p
 Sentence 3 — World: paraphrase the most significant remaining headline provided.
 
 Hard rules:
+- Exactly 3 sentences. Stop immediately after the period of the third sentence.
 - NEVER invent tickers, prices, percentages, or news that are not in the data.
 - If the data for a sentence is missing, write fewer sentences. Do not explain why.
 - Output ONLY the briefing prose. Never mention these instructions, the data format, field names, JSON, or anything you skipped or omitted. No notes, no parentheticals about your process, no markdown.""",
@@ -85,10 +86,12 @@ _INTERNAL_TERMS_RE = re.compile(
     r"|as instructed|json context|structured json|these instructions", re.I)
 
 
-def sanitize_briefing(text: str) -> str:
+def sanitize_briefing(text: str, max_sentences: int = 4) -> str:
     text = _META_NOTE_RE.sub(" ", text or "")
     sentences = re.split(r"(?<=[.!?])\s+", text)
     kept = [s for s in sentences if s and not _INTERNAL_TERMS_RE.search(s)]
+    # phi3 sometimes ignores the length rule — clamp so the card stays a briefing
+    kept = kept[:max_sentences]
     return re.sub(r"\s{2,}", " ", " ".join(kept)).strip()
 
 
