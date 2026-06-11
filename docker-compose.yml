@@ -137,7 +137,9 @@ services:
 
   # ── Infisical (Secret Vault) ───────────────────────────────────────────────
   infisical:
-    image: infisical/infisical:latest-postgres
+    # Pinned: the deprecated latest-postgres tag went stale upstream (Aug 2025)
+    # while the DB was migrated forward by a newer image. Bump deliberately.
+    image: infisical/infisical:v0.160.11
     container_name: dashboard-vault
     restart: unless-stopped
     ports:
